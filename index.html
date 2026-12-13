@@ -386,7 +386,7 @@
 .pasangan-info.ok{background:var(--benef-pale); border-color:var(--benef-line); color:var(--benef-deep);}
 .pasangan-info.warn{background:var(--miss-bg); border-color:#F0C9C9; color:var(--miss);}
 .pasangan-info ul{margin:4px 0 0; padding-left:16px;}
-#btnKirimPjum{display:none!important;}
+
 </style>
 </head>
 <body>
@@ -410,7 +410,7 @@
         <h3>Aturan unggah</h3>
         <ol>
           <li><span>Siapkan dua berkas dalam format Excel: laporan PJUM dan daftar Benef.</span></li>
-          <li><span>PJUM dan Benef boleh dikirim bersamaan atau sendiri-sendiri. Kegiatan tanpa budget atau tanpa benef tetap bisa dikirim.<b class="lg-new">Diperbarui 13 Des 2026</b></span></li>
+          <li><span>Tombol kirim PJUM dan Benef terpisah, boleh dikirim sendiri-sendiri. Kegiatan tanpa budget atau tanpa benef tetap bisa dikirim.<b class="lg-new">Diperbarui 13 Des 2026</b></span></li>
           <li><span>Masuk dengan nama dan sandi pribadi. Saat pertama kali masuk, buat sandi sendiri.</span></li>
           <li><span>Jaga sandi kamu. Salah sandi 5 kali, akun terkunci 15 menit, dan kamu akan diminta masuk lagi setelah 6 jam.</span></li>
         </ol>
@@ -1762,7 +1762,7 @@ function gabungKeg(files,fn){
    Perbedaan nama kegiatan hanya ditampilkan sebagai keterangan. */
 function cekPasangan(){
   const P=pending.PJUM, B=pending.Benef, semua=[...P,...B];
-  if(!semua.length) return {siap:false,tone:'wait',html:'Pilih file <b>PJUM</b> dan/atau <b>Benef</b>. Keduanya boleh dikirim bersamaan atau sendiri-sendiri. Kegiatan tanpa budget (hanya Benef) atau tanpa benef (hanya PJUM) tetap bisa dikirim.'};
+  if(!semua.length) return {siap:false,tone:'wait',html:'Pilih file <b>PJUM</b> dan/atau <b>Benef</b>. Masing-masing dikirim dengan tombolnya sendiri. Kegiatan tanpa budget (hanya Benef) atau tanpa benef (hanya PJUM) tetap bisa dikirim.'};
   if(semua.some(f=>!f.valid)) return {siap:false,tone:'warn',html:'Ada file yang bermasalah (tanda ✗). Hapus atau ganti file tersebut dulu.'};
   if(!P.length||!B.length){
     const adaP=P.length>0;
@@ -1780,29 +1780,10 @@ function cekPasangan(){
   return {siap:true,tone:'wait',html:html};
 }
 function perbaruiPasangan(){
-  const box=document.getElementById('pasanganInfo'), btn=document.getElementById('btnKirimBenef');
-  if(!box||!btn) return;
+  const box=document.getElementById('pasanganInfo');
+  if(!box) return;
   const s=cekPasangan();
   box.className='pasangan-info '+s.tone; box.innerHTML=s.html;
-  btn.disabled=!s.siap; btn.classList.toggle('ready',s.siap);
-  const nP=pending.PJUM.filter(f=>f.valid).length, nB=pending.Benef.filter(f=>f.valid).length;
-  const bagian=[]; if(nP) bagian.push(nP+' PJUM'); if(nB) bagian.push(nB+' Benef');
-  const n=(s.siap&&bagian.length)?' ('+bagian.join(' + ')+')':'';
-  btn.innerHTML='<svg class="ic" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>Kirim PJUM & Benef'+n;
-}
-let sedangKirimPasangan=false;
-async function kirimPasangan(){
-  if(sedangKirimPasangan) return;
-  const s=cekPasangan();
-  if(!s.siap){showToast('PJUM dan Benef belum cocok — lihat keterangan di atas tombol.');return;}
-  sedangKirimPasangan=true;
-  try{
-    if(pending.PJUM.some(f=>f.valid)){
-      const r=await kirimBatch('PJUM');
-      if(!r||!r.ok){showToast('PJUM belum terkirim sempurna, Benef tidak dikirim. Pilih ulang file PJUM lalu kirim lagi.');return;}
-    }
-    if(pending.Benef.some(f=>f.valid)) await kirimBatch('Benef');
-  } finally { sedangKirimPasangan=false; perbaruiPasangan(); }
 }
 
 function renderFileList(jenis){
@@ -2085,7 +2066,7 @@ async function kirimBatch(jenis){
 }
 
 document.getElementById('btnKirimPjum').addEventListener('click',()=>kirimBatch('PJUM'));
-document.getElementById('btnKirimBenef').addEventListener('click',()=>kirimPasangan());
+document.getElementById('btnKirimBenef').addEventListener('click',()=>kirimBatch('Benef'));
 
 /* ============ COLLAPSE BERKAS BERNOMOR & RIWAYAT ============ */
 document.getElementById('berkasToggle').addEventListener('click',()=>{
