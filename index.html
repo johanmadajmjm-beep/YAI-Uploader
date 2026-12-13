@@ -37,7 +37,7 @@
   header.top{background:linear-gradient(160deg,var(--navy-1) 0%,var(--navy-2) 100%); padding:16px 24px;}
   header.top .inner{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;}
   .brand{display:flex; align-items:center; gap:13px;}
-  .logo-box{width:44px; height:44px; border-radius:13px; flex:none; background:#fff; overflow:hidden; display:flex; align-items:center; justify-content:center; box-shadow:0 3px 12px rgba(0,0,0,.28);}
+  .logo-box{width:44px; height:44px; border-radius:13px; flex:none; background:var(--orange); overflow:hidden; display:flex; align-items:center; justify-content:center; box-shadow:0 3px 12px rgba(0,0,0,.28);}
   .logo-box img{width:100%; height:100%; object-fit:cover;}
   .brand-text h1{margin:0; font-size:16px; font-weight:800; color:#fff; letter-spacing:-.2px;}
   .brand-text p{margin:2px 0 0; font-size:11.5px; font-weight:400; color:#8A93B0;}
@@ -127,7 +127,7 @@
   .progress-fill.pjumfill{background:var(--pjum);}
   .progress-fill.benefill{background:var(--benef);}
 
-  .riwayat-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  .riwayat-grid{display:grid; grid-template-columns:1fr; gap:14px;}
   @media (max-width:760px){.riwayat-grid{grid-template-columns:1fr;}}
   .riwayat-card{border-radius:var(--r-lg); overflow:hidden; border:1px solid var(--line); background:var(--card); box-shadow:var(--sh);}
   .riwayat-head{padding:11px 15px; font-size:12.5px; font-weight:700; color:var(--ink); background:var(--card); border-bottom:1px solid var(--line); display:flex; align-items:center; gap:9px;}
@@ -280,6 +280,22 @@
   .btn-hapus-berkas{width:22px; height:22px; border-radius:6px; background:none; border:none; cursor:pointer; color:var(--muted-2); font-size:13px; font-weight:800; display:flex; align-items:center; justify-content:center; transition:all .15s; flex:none;}
   .btn-hapus-berkas:hover{background:var(--miss-bg); color:var(--miss);}
   .berkas-grid.collapsed{display:none;}
+
+  /* ── Riwayat: tab PJUM/Benef, pencarian, tabel selebar penuh ── */
+  .riwayat-bar{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 10px; flex-wrap:wrap;}
+  #riwayatToggle.collapsed ~ .riwayat-bar{display:none;}
+  .rw-tabs{display:inline-flex; gap:4px; padding:3px; background:var(--card-2); border:1px solid var(--line); border-radius:99px;}
+  .rw-tab{border:none; background:none; cursor:pointer; font:inherit; font-size:12px; font-weight:700; color:var(--muted); padding:6px 14px; border-radius:99px; display:inline-flex; align-items:center; gap:6px; transition:background .15s,color .15s;}
+  .rw-tab .rw-n{font-size:10.5px; padding:1px 7px; border-radius:99px; background:var(--line); color:var(--ink-2);}
+  .rw-tab.active.pjum{background:var(--pjum-pale); color:var(--pjum-deep);}
+  .rw-tab.active.benef{background:var(--benef-pale); color:var(--benef-deep);}
+  .rw-cari{flex:1; min-width:150px; max-width:260px; border:1px solid var(--line-2); border-radius:99px; padding:7px 14px; font:inherit; font-size:12px; background:var(--card); color:var(--ink); outline:none;}
+  .rw-cari:focus{border-color:var(--orange); box-shadow:var(--ring);}
+  .riwayat-card{overflow-x:auto;}
+  .riwayat-card table{min-width:460px;}
+  .riwayat-card td:first-child{width:100%; max-width:0;}
+  .riwayat-card td.nw, .riwayat-card td:nth-child(3), .riwayat-card td:nth-child(4), .riwayat-card th{white-space:nowrap;}
+  .kg{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:1.45;}
 </style>
 </head>
 <body>
@@ -350,7 +366,27 @@
   <header class="top">
     <div class="inner">
       <div class="brand">
-        <div class="logo-box"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAACgCAYAAACLz2ctAACbf0lEQVR42uy9d7xddZX+//6UXU67PZU0IIFQQq/Si4qCBUWwYYWxgL2MOmN3nNGxd3EUURRBBKQqSO8dQgkJJCG93tx2yi6f8vtjn3tzEwIE1BnnO7/zeiW3nbr32qs861nPEhN6uj3PdRNj/7V/FGM/CiFGfwOi+P3o3zffTzzjKb33Y189Hu/Be1f87D3eFV/d6M9b/aP9mM1fNz/nuFfBP/cnQ4hnfNBxv9/8ucTY5xEIIZDtr0Ju/l5KWXzf/p1s/04INt+n/TztQzX2igK/xdfNb9xv9T1bfe/HH1S2+M3Wf9/yyDzbn7Zx32c1inHHT2x1CMU2jrHY5jPp4iXEM86MEOOfRDzLi7dPyuhjtvq6tcGOHhMhfPGqo0aFxwtZGB4eJ4sDL/+HDXD0s794AxQIIQvDEwI5dp2OPqdn81FqnwfvN7+v0VPjx73F0c8rtrKO8X8DEKPPty2TEs98/Au9bW0TYmufJbZptMV52fzC2m/xSUEpRZ7nZFn2zAeLrb2gGOct2p5PiG0brdhsgb59xfpRL/gs/5xzz2KA2zK4v9/tuQxQSbmlAbYNb8wIxxvq5kCxhRcc7/nkFidpnKcb5wmF38KXjR3L8X/3W/mwbTtEv8W3z3tEtxXRxhzN1oYotrLN4n8pJVEUF9eGc+jNtucRQjIwMMCkSZOYM2dO8eR+qxcWY8FpK2sfZ4xinCfd6hL12wrDY56wfTCfw+i2bYTb8nZ/Hw/onUMIgdYBCJDjvJUUtL1ecTyUEEopi39bhV8EbWMrIsHmVxxnbKNGOD4sb/Gh/Divt40Pu9UB2J7wzPM6RrGVXxHPbpxjacxmH9dqNVm+dElhiHHc9oAepJDU63Xe9/7384/++GPm29H//8XgAs/GRTp7TqSSwDjO13/xmUcf+ADp0+G8OhNcCevuAONW1YRM2mVqPSyYoJlEqPR0P6a0Q5aMfUeyFJjaSWItpJmFoYWYA2kBtFe22YnGNqNoGhUHa/sWqJsAIMZknCGLQHoQRm3YT4SuFT7WBoCKFEkHhYVQASxfvpbsOaJXFkAbSfEG+1eqCCGJSlOovlHIQoNFuXFKFJlSqKxnUIMrCVCovECAWJoqIyBVKRIDCoQiREDISgRhJHihhJghAoVsUoUaVBkiAVEJpVWqk0i1J0oUgkKUqUBICkGgIBgCRVGgU0BVoBAqCZBiVzEiRSBRaqnkBhWEqiROiC5hbQmgKCRmpkogIRa7dI1Qm0ZiloMqlUSgFIkKiKQFpNKkgVqKZTQoWWIDQQpRahWgKM0kICWqXkCYRIlFJVGKAEKUqVEJBCkTmOjSwVQZqBaDDdI2gEoqFoVmOiSJYBqZARpoBqEAFJQoYQJVqhJVCbKoNFSFKbJamMCKAAEBEqVKoqSgFQBKRkCCqNqgIVKGkAlgklkJSmVVqAAlFKBAlBqoIRBVKEBISiqJHVqUFJKlaqpSqpJFUiYpkBSmEJJFQYoJKpJUgqKoJFSEJIYYkuZGSiiROUkEBJIqYoJCImVAQq" alt="Logo"></div>
+        <div class="logo-box"><svg viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg" width="34" height="34">
+          <rect x="13" y="13" width="18" height="18" rx="3" fill="#fff" opacity="0.95"/>
+          <rect x="17" y="17" width="3" height="3" rx="1" fill="#F97316"/>
+          <rect x="22" y="17" width="3" height="3" rx="1" fill="#F97316"/>
+          <rect x="17" y="22" width="3" height="3" rx="1" fill="#F97316"/>
+          <rect x="22" y="22" width="3" height="3" rx="1" fill="#EA6C0A" opacity="0.7"/>
+          <rect x="17" y="27" width="3" height="3" rx="1" fill="#F97316"/>
+          <rect x="22" y="27" width="3" height="3" rx="1" fill="#F97316"/>
+          <rect x="17" y="9" width="2" height="4" rx="1" fill="#fff" opacity="0.85"/>
+          <rect x="22" y="9" width="2" height="4" rx="1" fill="#fff" opacity="0.85"/>
+          <rect x="27" y="9" width="2" height="4" rx="1" fill="#fff" opacity="0.85"/>
+          <rect x="17" y="31" width="2" height="4" rx="1" fill="#fff" opacity="0.85"/>
+          <rect x="22" y="31" width="2" height="4" rx="1" fill="#fff" opacity="0.85"/>
+          <rect x="27" y="31" width="2" height="4" rx="1" fill="#fff" opacity="0.85"/>
+          <rect x="9" y="17" width="4" height="2" rx="1" fill="#fff" opacity="0.85"/>
+          <rect x="9" y="22" width="4" height="2" rx="1" fill="#fff" opacity="0.85"/>
+          <rect x="9" y="27" width="4" height="2" rx="1" fill="#fff" opacity="0.85"/>
+          <rect x="31" y="17" width="4" height="2" rx="1" fill="#fff" opacity="0.85"/>
+          <rect x="31" y="22" width="4" height="2" rx="1" fill="#fff" opacity="0.85"/>
+          <rect x="31" y="27" width="4" height="2" rx="1" fill="#fff" opacity="0.85"/>
+        </svg></div>
         <div class="brand-text"><h1>UPLOADER PJUM &amp; BENEF</h1><p>Yayasan Ayo Indonesia</p></div>
       </div>
       <div class="user-info">
@@ -424,22 +460,29 @@
     </div>
 
     <div class="section-title toggleable" id="riwayatToggle"><span class="si"><svg class="ic" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span> Riwayat Laporan Terkirim<span class="chevron"><svg class="ic" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span></div>
-    <div id="syncBadge" style="font-size:10.5px; color:var(--muted); margin:-6px 0 10px 2px; display:flex; align-items:center; gap:5px;">Memuat...</div>
+    <div id="syncBadge" style="font-size:10.5px; color:var(--muted); margin:-6px 0 10px 2px; display:flex; align-items:center; gap:5px;">Menyinkronkan data…</div>
+    <div class="riwayat-bar" id="riwayatBar">
+      <div class="rw-tabs" role="tablist">
+        <button type="button" class="rw-tab pjum active" data-j="PJUM">PJUM <span class="rw-n">0</span></button>
+        <button type="button" class="rw-tab benef" data-j="Benef">Benef <span class="rw-n">0</span></button>
+      </div>
+      <input type="search" id="riwayatCari" class="rw-cari" placeholder="Cari kegiatan…" autocomplete="off">
+    </div>
     <div class="riwayat-grid" id="riwayatGrid">
       <div class="riwayat-card pjum">
         <div class="riwayat-head">Riwayat Upload PJUM</div>
-        <table><thead><tr><th>File/Kegiatan</th><th>Tgl Kirim</th><th>G-Sheet</th><th>Gdrive</th></tr></thead>
+        <table><thead><tr><th>Kegiatan</th><th>Tanggal</th><th>Data</th><th>Arsip</th></tr></thead>
         <tbody id="logPjumBody"></tbody></table>
       </div>
       <div class="riwayat-card benef">
         <div class="riwayat-head">Riwayat Upload Benef</div>
-        <table><thead><tr><th>File/Kegiatan</th><th>Tgl Kirim</th><th>G-Sheet</th><th>Gdrive</th></tr></thead>
+        <table><thead><tr><th>Kegiatan</th><th>Tanggal</th><th>Data</th><th>Arsip</th></tr></thead>
         <tbody id="logBenefBody"></tbody></table>
       </div>
     </div>
   </div>
 
-  <footer>AppWeb Staf — Yayasan Ayo Indonesia · parsing di browser (SheetJS), sinkron ke Google Sheet &amp; Google Drive lewat Code_Uploader.gs</footer>
+  <footer>AppWeb Staf — Yayasan Ayo Indonesia</footer>
 </div>
 </div>
 
@@ -478,7 +521,7 @@
       <div><h3 id="editTitle">Preview &amp; Edit</h3><div class="sub" id="editSub"></div></div>
       <button class="modal-close" id="editClose">✕</button>
     </div>
-    <div class="modal-scroll" id="editScroll"><div class="modal-loading">Memuat data...</div></div>
+    <div class="modal-scroll" id="editScroll"><div class="modal-loading">Menyiapkan data…</div></div>
     <div class="modal-foot">
       <button class="btn-modal-secondary" id="editCancel">Batal</button>
       <button class="btn-modal-primary" id="editSave">Simpan</button>
@@ -959,13 +1002,13 @@ function renderRiwayat(){
 
   document.getElementById('logPjumBody').innerHTML = pjum.length
     ? pjum.map(l=>`<tr class="clickable" data-jenis="PJUM" data-file="${l.file}">
-        <td>${l.kegiatan||l.file}</td><td>${l.tgl}</td><td>${statusPill(l.gsheet)}</td><td>${statusPill(l.drive)}</td>
+        <td><div class="kg">${l.kegiatan||l.file}</div></td><td class="nw">${l.tgl}</td><td>${statusPill(l.gsheet)}</td><td>${statusPill(l.drive)}</td>
       </tr>`).join('')
     : `<tr><td colspan="4"><div class="empty-state">${ICON_INBOX}<div class="txt">Belum ada laporan PJUM.</div></div></td></tr>`;
 
   document.getElementById('logBenefBody').innerHTML = benef.length
     ? benef.map(l=>`<tr class="clickable" data-jenis="Benef" data-file="${l.file}">
-        <td>${l.kegiatan||l.file}</td><td>${l.tgl}</td><td>${statusPill(l.gsheet)}</td><td>${statusPill(l.drive)}</td>
+        <td><div class="kg">${l.kegiatan||l.file}</div></td><td class="nw">${l.tgl}</td><td>${statusPill(l.gsheet)}</td><td>${statusPill(l.drive)}</td>
       </tr>`).join('')
     : `<tr><td colspan="4"><div class="empty-state">${ICON_INBOX}<div class="txt">Belum ada laporan Benef.</div></div></td></tr>`;
 
@@ -1635,7 +1678,7 @@ async function kirimBatch(jenis){
   modalIcon.className=`upload-modal-icon ${color}`;
   modalPct.className=`upload-pct ${color}`;
   modalFill.className=`upload-fill ${color}`;
-  modalTitle.textContent=`Mengirim ${jenis}...`;
+  modalTitle.textContent=`Mengirim data ${jenis}…`;
   modalSub.textContent='Mohon tunggu, jangan tutup halaman ini';
   modalPct.textContent='0%';
   modalFill.style.width='0%';
@@ -1754,6 +1797,37 @@ document.getElementById('riwayatToggle').addEventListener('click',()=>{
   document.getElementById('riwayatGrid').classList.toggle('collapsed');
 });
 
+/* ============ TAB & PENCARIAN RIWAYAT ============ */
+(function(){
+  var grid=document.getElementById('riwayatGrid'), bar=document.getElementById('riwayatBar');
+  if(!grid||!bar) return;
+  var cards={PJUM:grid.querySelector('.riwayat-card.pjum'), Benef:grid.querySelector('.riwayat-card.benef')};
+  var aktif='PJUM', q='';
+  function terapkan(){
+    var n={};
+    Object.keys(cards).forEach(function(j){
+      cards[j].style.display=(j===aktif)?'':'none';
+      var all=cards[j].querySelectorAll('tbody tr.clickable');
+      n[j]=all.length;
+      all.forEach(function(tr){ tr.style.display=(!q||tr.textContent.toLowerCase().indexOf(q)>-1)?'':'none'; });
+    });
+    bar.querySelectorAll('.rw-tab').forEach(function(b){
+      var j=b.getAttribute('data-j');
+      b.classList.toggle('active', j===aktif);
+      b.querySelector('.rw-n').textContent=n[j];
+    });
+  }
+  bar.addEventListener('click',function(e){
+    var b=e.target.closest('.rw-tab'); if(!b) return;
+    aktif=b.getAttribute('data-j'); terapkan();
+  });
+  document.getElementById('riwayatCari').addEventListener('input',function(){ q=this.value.trim().toLowerCase(); terapkan(); });
+  Object.keys(cards).forEach(function(j){
+    new MutationObserver(terapkan).observe(cards[j].querySelector('tbody'),{childList:true});
+  });
+  terapkan();
+})();
+
 /* ============ MODAL PREVIEW & EDIT ============ */
 const editOverlay=document.getElementById('editOverlay');
 const editScroll=document.getElementById('editScroll');
@@ -1770,7 +1844,7 @@ editOverlay.addEventListener('click',e=>{if(e.target===editOverlay) closeEditMod
 async function openEditModal(jenis,fileName){
   editTitle.textContent=jenis==='PJUM'?'Preview & Edit PJUM':'Preview & Edit Benef';
   editSub.textContent=fileName;
-  editScroll.innerHTML=`<div class="modal-loading">Memuat data...</div>`;
+  editScroll.innerHTML=`<div class="modal-loading">Menyiapkan data…</div>`;
   btnEditSave.disabled=true;
   editOverlay.classList.add('show');
   try{
