@@ -533,6 +533,43 @@
 <script>
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbz7fjIFALDAbVo2TGEUi0j-RwLqZk7KxcUyU2rdNAiTHcEsAMD2i0O0g4-biV41Nw-hew/exec';
 
+/* ── Token sesi: dipasang otomatis ke semua panggilan GAS kecuali aksi login ── */
+(function(){
+  const _fetch = window.fetch.bind(window);
+  const TERBUKA = ['setSandi','verifSandi','requestReset','cekSandi','aiProxy','getRawRows','getAdminData'];
+  let sudahKeluar = false;
+  function sesiBerakhir(){
+    if(sudahKeluar) return;
+    sudahKeluar = true;
+    ['staf_name','staf_verified','staf_token'].forEach(k => localStorage.removeItem(k));
+    try{ showToast('Sesi berakhir. Silakan masuk lagi.'); }catch(e){}
+    setTimeout(() => location.reload(), 1500);
+  }
+  window.fetch = async function(url, opts){
+    if(typeof url === 'string' && url.indexOf(GAS_URL) === 0){
+      const tok = localStorage.getItem('staf_token') || '';
+      if(opts && opts.method === 'POST' && typeof opts.body === 'string'){
+        const m = opts.body.slice(0, 200).match(/"action":"([^"]+)"/);
+        if(m && TERBUKA.indexOf(m[1]) < 0 && opts.body.charAt(0) === '{'){
+          opts = Object.assign({}, opts, { body: '{"token":' + JSON.stringify(tok) + ',' + opts.body.slice(1) });
+        }
+      } else {
+        const m = url.match(/[?&]action=([^&]+)/);
+        if(m && TERBUKA.indexOf(m[1]) < 0) url += '&token=' + encodeURIComponent(tok);
+      }
+      const res = await _fetch(url, opts);
+      const asli = res.json.bind(res);
+      res.json = async function(){
+        const d = await asli();
+        if(d && d.kode === 'TOKEN') sesiBerakhir();
+        return d;
+      };
+      return res;
+    }
+    return _fetch(url, opts);
+  };
+})();
+
 /* ============ STATE ============ */
 const DAFTAR_STAF = [
   'Apri','Boy','Delfi','Didi','Eni','Erika','Flory','Gens','Gusto',
@@ -642,7 +679,7 @@ function initLogin(){
   /* Sesi tersimpan hanya dipulihkan jika juga ada penanda sudah-terverifikasi.
      Ini mencegah bypass sandi hanya dengan menyisipkan staf_name. */
   const verified = localStorage.getItem('staf_verified');
-  if(saved && verified === saved && DAFTAR_STAF.indexOf(saved.trim()) > -1){
+  if(saved && verified === saved && localStorage.getItem('staf_token') && DAFTAR_STAF.indexOf(saved.trim()) > -1){
     CURRENT_STAF = saved.trim();
     showApp();
   } else {
@@ -764,7 +801,7 @@ async function tahapBuatSandi(){
     const json = await res.json();
     btn.disabled = false;
     if(json.ok){
-      loginBerhasil(LOGIN_STAF);
+      loginBerhasil(LOGIN_STAF, json.token);
     } else {
       showErr(json.error || 'Gagal menyimpan sandi.');
       elBtnLbl().textContent = 'Simpan & Masuk';
@@ -795,7 +832,7 @@ async function tahapIsiSandi(){
     const json = await res.json();
     btn.disabled = false;
     if(json.ok){
-      loginBerhasil(LOGIN_STAF);
+      loginBerhasil(LOGIN_STAF, json.token);
     } else {
       showErr(json.error || 'Sandi salah.');
       elSandi().value = '';
@@ -810,10 +847,11 @@ async function tahapIsiSandi(){
 }
 
 /* Login berhasil → simpan sesi + buka app */
-function loginBerhasil(nama){
+function loginBerhasil(nama, token){
   CURRENT_STAF = nama;
   localStorage.setItem('staf_name', nama);
-  localStorage.setItem('staf_verified', nama);   /* penanda sudah verifikasi */
+  localStorage.setItem('staf_verified', nama);
+  if(token) localStorage.setItem('staf_token', token);   /* penanda sudah verifikasi */
   showApp();
 }
 
@@ -848,6 +886,7 @@ document.getElementById('btnLogout').addEventListener('click', ()=>{
   if(!confirm(`Keluar dari sesi "${CURRENT_STAF}"?`)) return;
   localStorage.removeItem('staf_name');
   localStorage.removeItem('staf_verified');
+  localStorage.removeItem('staf_token');
   CURRENT_STAF = '';
   SUBMISSION_LOG = [];
 
