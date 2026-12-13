@@ -332,6 +332,13 @@
 .btn-login:hover{transform:translateY(-1px);}
 .btn-login:active{transform:scale(.985);}
 @media (prefers-reduced-motion:reduce){.lg-blob,.lg-f,.login-card,.login-card::before,.login-card>*,.login-logo-box,.login-logo-box svg,.btn-login::after{animation:none!important}.lg-f{display:none}}
+
+/* ===== Aturan pasangan PJUM & Benef ===== */
+.pasangan-info{font-size:12px; line-height:1.55; border-radius:12px; padding:10px 12px; margin:0 0 10px; border:1px solid var(--line); background:var(--card-2); color:var(--ink-2);}
+.pasangan-info.ok{background:var(--benef-pale); border-color:var(--benef-line); color:var(--benef-deep);}
+.pasangan-info.warn{background:var(--miss-bg); border-color:#F0C9C9; color:var(--miss);}
+.pasangan-info ul{margin:4px 0 0; padding-left:16px;}
+#btnKirimPjum{display:none!important;}
 </style>
 </head>
 <body>
@@ -467,6 +474,7 @@
           <label class="btn-pick"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>Pilih File<input type="file" id="fileBenef" accept=".xlsx" multiple></label>
           <div class="file-list" id="fileListBenef"></div>
         </div>
+        <div class="pasangan-info" id="pasanganInfo"></div>
         <button class="btn-kirim benefbtn" id="btnKirimBenef" disabled>
           <svg class="ic" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>Kirim Benef
         </button>
@@ -1645,6 +1653,64 @@ function readFileAll(file){
 /* FIX #6 — pending di-reset saat logout (sudah dihandle di logout handler) */
 const pending={PJUM:[],Benef:[]};
 
+/* ===== Aturan pasangan: PJUM & Benef harus siap bersama, nama kegiatan sama ===== */
+function normKeg(s){return String(s==null?'':s).replace(/[\u00A0\u200B\t]+/g,' ').replace(/\s+/g,' ').trim().toLowerCase();}
+function escHtml(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function kegiatanPjum(f){return new Set(((f.parsed&&f.parsed.raw&&f.parsed.raw.items)||[]).map(i=>normKeg(i.kegiatan)).filter(Boolean));}
+function kegiatanBenef(f){
+  const r=f.parsed&&f.parsed.raw; const s=new Set(); if(!r) return s;
+  const idx=r.headers.findIndex(h=>normKeg(h)===normKeg('Kegiatan terkait Benef'));
+  if(idx>-1) r.rows.forEach(row=>{const v=normKeg(row[idx]); if(v) s.add(v);});
+  return s;
+}
+function cekPasangan(){
+  const P=pending.PJUM, B=pending.Benef;
+  if(!P.length&&!B.length) return {siap:false,tone:'wait',html:'Aturan unggah: file <b>PJUM</b> dan file <b>Benef</b> harus dipilih bersamaan, dengan <b>nama kegiatan yang sama</b>. Tombol kirim aktif setelah keduanya cocok.'};
+  if(!P.length) return {siap:false,tone:'wait',html:'File Benef sudah dipilih. Tinggal pilih file <b>PJUM</b>-nya.'};
+  if(!B.length) return {siap:false,tone:'wait',html:'File PJUM sudah dipilih. Tinggal pilih file <b>Benef</b>-nya.'};
+  if([...P,...B].some(f=>!f.valid)) return {siap:false,tone:'warn',html:'Ada file yang bermasalah (tanda ✗). Hapus atau ganti file tersebut dulu.'};
+  const masalah=[];
+  const uni=new Set(); B.forEach(b=>kegiatanBenef(b).forEach(k=>uni.add(k)));
+  P.forEach(p=>{
+    const kp=[...kegiatanPjum(p)];
+    if(!B.some(b=>{const kb=kegiatanBenef(b); return kp.every(k=>kb.has(k));})){
+      const items=p.parsed.raw.items||[];
+      const hilang=items.find(i=>normKeg(i.kegiatan)&&!uni.has(normKeg(i.kegiatan)))||items[0]||{};
+      masalah.push('PJUM <b>'+escHtml(p.fileName)+'</b>: kegiatan “'+escHtml(hilang.kegiatan||'')+'” tidak ditemukan di file Benef mana pun.');
+    }
+  });
+  B.forEach(b=>{
+    const kb=kegiatanBenef(b);
+    if(!P.some(p=>[...kegiatanPjum(p)].every(k=>kb.has(k)))) masalah.push('Benef <b>'+escHtml(b.fileName)+'</b>: tidak ada PJUM dengan kegiatan yang sama.');
+  });
+  if(masalah.length){
+    const tampil=masalah.slice(0,4).map(m=>'<li>'+m+'</li>').join('')+(masalah.length>4?'<li>… +'+(masalah.length-4)+' lagi</li>':'');
+    return {siap:false,tone:'warn',html:'Nama kegiatan PJUM dan Benef belum sama, file belum bisa dikirim:<ul>'+tampil+'</ul>'};
+  }
+  return {siap:true,tone:'ok',html:'✓ PJUM dan Benef cocok (nama kegiatan sama). Siap dikirim bersamaan.'};
+}
+function perbaruiPasangan(){
+  const box=document.getElementById('pasanganInfo'), btn=document.getElementById('btnKirimBenef');
+  if(!box||!btn) return;
+  const s=cekPasangan();
+  box.className='pasangan-info '+s.tone; box.innerHTML=s.html;
+  btn.disabled=!s.siap; btn.classList.toggle('ready',s.siap);
+  const n=s.siap?' ('+pending.PJUM.length+' PJUM + '+pending.Benef.length+' Benef)':'';
+  btn.innerHTML='<svg class="ic" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>Kirim PJUM & Benef'+n;
+}
+let sedangKirimPasangan=false;
+async function kirimPasangan(){
+  if(sedangKirimPasangan) return;
+  const s=cekPasangan();
+  if(!s.siap){showToast('PJUM dan Benef belum cocok — lihat keterangan di atas tombol.');return;}
+  sedangKirimPasangan=true;
+  try{
+    const r=await kirimBatch('PJUM');
+    if(!r||!r.ok){showToast('PJUM belum terkirim sempurna, Benef tidak dikirim. Pilih ulang file PJUM lalu kirim lagi.');return;}
+    await kirimBatch('Benef');
+  } finally { sedangKirimPasangan=false; perbaruiPasangan(); }
+}
+
 function renderFileList(jenis){
   const container=document.getElementById(jenis==='PJUM'?'fileListPJUM':'fileListBenef');
   const btn=document.getElementById(jenis==='PJUM'?'btnKirimPjum':'btnKirimBenef');
@@ -1666,6 +1732,7 @@ function renderFileList(jenis){
       renderFileList(el.dataset.jenis);
     });
   });
+  perbaruiPasangan();
 }
 
 async function processFiles(files,jenis,parseFn){
@@ -1914,10 +1981,11 @@ async function kirimBatch(jenis){
   if(gagal===0) showToast(`${sukses} file ${jenis} terkirim ke Google Sheet & Google Drive`);
   else if(sukses===0) showToast(`Gagal mengirim ${gagal} file ${jenis}${errDetail}`);
   else showToast(`${sukses} file ${jenis} berhasil, ${gagal} gagal${errDetail}`);
+  return {ok:gagal===0&&dilewati.length===0&&gagalCek.length===0};
 }
 
 document.getElementById('btnKirimPjum').addEventListener('click',()=>kirimBatch('PJUM'));
-document.getElementById('btnKirimBenef').addEventListener('click',()=>kirimBatch('Benef'));
+document.getElementById('btnKirimBenef').addEventListener('click',()=>kirimPasangan());
 
 /* ============ COLLAPSE BERKAS BERNOMOR & RIWAYAT ============ */
 document.getElementById('berkasToggle').addEventListener('click',()=>{
