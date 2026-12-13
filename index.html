@@ -12,16 +12,16 @@
     --ink:#1C2237; --ink-2:#4C5470; --muted:#8C8578; --muted-2:#B0A99C;
     --page-bg:#F6F4EF; --card:#FFFFFF; --card-2:#FAF9F6;
     --line:#EAE5DB; --line-2:#DED8CB;
-    --orange:#F97316; --orange-deep:#EA6C0A; --orange-pale:#FFF3E8;
+    --orange:#246C84; --orange-deep:#1B566B; --orange-pale:#E6F1F4;
     --pjum:#378ADD; --pjum-deep:#185FA5; --pjum-pale:#E6F1FB; --pjum-line:#C5D6EE;
     --benef:#1D9E75; --benef-deep:#0F6E56; --benef-pale:#E1F5EE; --benef-line:#B6DFCF;
     --ok:#3B6D11; --ok-bg:#EAF3DE; --miss:#A32D2D; --miss-bg:#FCEBEB;
-    --navy-1:#1A2138; --navy-2:#12172B;
+    --navy-1:#0C3C54; --navy-2:#082B3C;
     --r-sm:8px; --r-md:12px; --r-lg:16px;
     --sh:0 1px 2px rgba(28,34,55,.04), 0 4px 14px rgba(28,34,55,.05);
     --sh-md:0 6px 20px rgba(28,34,55,.10), 0 2px 6px rgba(28,34,55,.06);
     --sh-lg:0 24px 60px rgba(10,14,30,.28), 0 6px 18px rgba(10,14,30,.16);
-    --ring:0 0 0 3px rgba(249,115,22,.18);
+    --ring:0 0 0 3px rgba(36,108,132,.18);
     --font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
   }
   *{box-sizing:border-box;}
@@ -110,7 +110,7 @@
   .btn-kirim.ready.benefbtn:hover{filter:brightness(1.06); box-shadow:0 5px 16px rgba(29,158,117,.42);}
   .btn-kirim:disabled{opacity:.7;}
 
-  .dl-box{display:none; margin-top:2px; background:var(--orange-pale); border:1px solid #F5C9A8; border-radius:var(--r-md); padding:11px 13px;}
+  .dl-box{display:none; margin-top:2px; background:var(--orange-pale); border:1px solid #BBD6DD; border-radius:var(--r-md); padding:11px 13px;}
   .dl-box.show{display:block;}
   .dl-box .dl-head{font-size:11.5px; font-weight:700; color:var(--ink); margin-bottom:3px; display:flex; align-items:center; gap:6px;}
   .dl-box .dl-note{font-size:10.5px; color:var(--muted); line-height:1.5; margin-bottom:8px;}
@@ -139,7 +139,7 @@
   td{padding:10px 15px; border-bottom:1px solid #F2EFE8; vertical-align:top; color:var(--ink);}
   tbody tr:last-child td{border-bottom:none;}
   tbody tr{transition:background .12s;}
-  tbody tr:hover td{background:#FFF8F1;}
+  tbody tr:hover td{background:#F1F8FA;}
   .status-pill{display:inline-flex; align-items:center; gap:5px; font-size:10.5px; font-weight:700; padding:3px 10px; border-radius:99px; background:var(--ok-bg); color:var(--ok);}
   .status-pill.bad{background:var(--miss-bg); color:var(--miss);}
   .empty-state{padding:38px 16px; text-align:center; color:var(--muted);}
@@ -157,7 +157,7 @@
   .login-screen.show{display:flex;}
   .login-card{background:#fff; border-radius:20px; padding:36px 32px; width:100%; max-width:400px; box-shadow:var(--sh-lg); animation:umUp .3s cubic-bezier(.22,.9,.35,1) both;}
   .login-logo{display:flex; align-items:center; gap:13px; margin-bottom:26px;}
-  .login-logo-box{width:46px; height:46px; border-radius:14px; background:var(--orange); overflow:hidden; display:flex; align-items:center; justify-content:center; flex:none; box-shadow:0 3px 12px rgba(249,115,22,.35);}
+  .login-logo-box{width:46px; height:46px; border-radius:14px; background:var(--orange); overflow:hidden; display:flex; align-items:center; justify-content:center; flex:none; box-shadow:0 3px 12px rgba(36,108,132,.35);}
   .login-logo-box img{width:100%; height:100%; object-fit:cover;}
   .login-logo-text h2{margin:0; font-size:16px; font-weight:800; color:var(--ink); letter-spacing:-.2px;}
   .login-logo-text p{margin:2px 0 0; font-size:11.5px; color:var(--muted);}
@@ -171,8 +171,8 @@
   .login-field input.error,.login-field select.error{border-color:var(--miss);}
   .login-error{font-size:12px; color:var(--miss); margin:-10px 0 14px; display:none;}
   .login-error.show{display:block;}
-  .btn-login{width:100%; border:none; border-radius:99px; padding:13px; font-size:13.5px; font-weight:700; cursor:pointer; background:linear-gradient(135deg,#FB8B3C,var(--orange) 60%,var(--orange-deep)); color:#fff; display:flex; align-items:center; justify-content:center; gap:8px; font-family:var(--font); box-shadow:0 4px 14px rgba(249,115,22,.35); transition:filter .18s, box-shadow .18s, transform .12s;}
-  .btn-login:hover{filter:brightness(1.06); box-shadow:0 6px 20px rgba(249,115,22,.45);}
+  .btn-login{width:100%; border:none; border-radius:99px; padding:13px; font-size:13.5px; font-weight:700; cursor:pointer; background:linear-gradient(135deg,#3C8484,var(--orange) 60%,var(--orange-deep)); color:#fff; display:flex; align-items:center; justify-content:center; gap:8px; font-family:var(--font); box-shadow:0 4px 14px rgba(36,108,132,.35); transition:filter .18s, box-shadow .18s, transform .12s;}
+  .btn-login:hover{filter:brightness(1.06); box-shadow:0 6px 20px rgba(36,108,132,.45);}
   .btn-login:active{transform:scale(.985);}
 
   .user-info{display:flex; align-items:center; gap:8px;}
@@ -243,12 +243,12 @@
   .edit-table input:focus{border-color:var(--orange); box-shadow:var(--ring);}
   .row-remove{background:none; border:none; color:var(--miss); cursor:pointer; font-weight:800; font-size:14px; border-radius:6px; transition:background .15s;}
   .row-remove:hover{background:var(--miss-bg);}
-  .btn-add-row{margin-top:10px; background:var(--orange-pale); color:var(--orange-deep); border:1px solid #F5C9A8; border-radius:var(--r-sm); padding:8px 16px; font-size:12px; font-weight:700; cursor:pointer; font-family:var(--font); transition:all .18s;}
+  .btn-add-row{margin-top:10px; background:var(--orange-pale); color:var(--orange-deep); border:1px solid #BBD6DD; border-radius:var(--r-sm); padding:8px 16px; font-size:12px; font-weight:700; cursor:pointer; font-family:var(--font); transition:all .18s;}
   .btn-add-row:hover{background:var(--orange); color:#fff; border-color:var(--orange);}
   .modal-foot{padding:14px 22px; border-top:1px solid var(--line); display:flex; gap:10px; background:var(--card-2);}
   .btn-modal-secondary{flex:1; background:#fff; border:1px solid var(--line); border-radius:99px; padding:11px; font-size:12.5px; font-weight:700; cursor:pointer; color:var(--ink-2); font-family:var(--font); transition:all .18s;}
   .btn-modal-secondary:hover{border-color:var(--line-2); background:var(--card-2);}
-  .btn-modal-primary{flex:1; background:linear-gradient(135deg,#FB8B3C,var(--orange) 60%,var(--orange-deep)); color:#fff; border:none; border-radius:99px; padding:11px; font-size:12.5px; font-weight:700; cursor:pointer; font-family:var(--font); box-shadow:0 3px 12px rgba(249,115,22,.32); transition:all .18s;}
+  .btn-modal-primary{flex:1; background:linear-gradient(135deg,#3C8484,var(--orange) 60%,var(--orange-deep)); color:#fff; border:none; border-radius:99px; padding:11px; font-size:12.5px; font-weight:700; cursor:pointer; font-family:var(--font); box-shadow:0 3px 12px rgba(36,108,132,.32); transition:all .18s;}
   .btn-modal-primary:hover{filter:brightness(1.06);}
   .btn-modal-primary:disabled{background:var(--line-2); box-shadow:none; cursor:not-allowed;}
   .modal-loading{padding:38px; text-align:center; color:var(--muted); font-size:12.5px;}
@@ -266,7 +266,7 @@
   .berkas-hapus-semua:hover{background:var(--miss-bg); color:var(--miss);}
   .berkas-item{display:flex; align-items:center; gap:10px; padding:9px 15px; border-bottom:1px solid #F2EFE8; transition:background .12s;}
   .berkas-item:last-child{border-bottom:none;}
-  .berkas-item:hover{background:#FFF8F1;}
+  .berkas-item:hover{background:#F1F8FA;}
   .berkas-icon{flex:none; width:28px; height:28px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:13px;}
   .berkas-card.pjum .berkas-icon{background:var(--pjum-pale); color:var(--pjum-deep);}
   .berkas-card.benef .berkas-icon{background:var(--benef-pale); color:var(--benef-deep);}
@@ -275,7 +275,7 @@
   .berkas-meta{font-size:10px; color:var(--muted-2); margin-top:1px;}
   .berkas-actions{display:flex; align-items:center; gap:5px; flex:none;}
   .btn-unduh-berkas{font-size:10.5px; font-weight:700; color:#fff; background:var(--orange); border:none; border-radius:99px; padding:5px 12px; cursor:pointer; font-family:var(--font); transition:filter .15s, box-shadow .15s; white-space:nowrap;}
-  .btn-unduh-berkas:hover{filter:brightness(1.07); box-shadow:0 3px 8px rgba(249,115,22,.3);}
+  .btn-unduh-berkas:hover{filter:brightness(1.07); box-shadow:0 3px 8px rgba(36,108,132,.3);}
   .btn-unduh-berkas:disabled{background:var(--muted-2); cursor:not-allowed; filter:none; box-shadow:none;}
   .btn-hapus-berkas{width:22px; height:22px; border-radius:6px; background:none; border:none; cursor:pointer; color:var(--muted-2); font-size:13px; font-weight:800; display:flex; align-items:center; justify-content:center; transition:all .15s; flex:none;}
   .btn-hapus-berkas:hover{background:var(--miss-bg); color:var(--miss);}
@@ -298,19 +298,19 @@
   .kg{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:1.45;}
 
 /* ===== Halaman login: segar + animasi ===== */
-.login-screen{background:radial-gradient(900px 600px at 12% -8%,#FFE6CF 0%,transparent 62%),radial-gradient(800px 560px at 100% 100%,#DCEBFA 0%,transparent 58%),linear-gradient(180deg,#FFFAF4 0%,#F3F7FB 100%); overflow:hidden;}
+.login-screen{background:radial-gradient(900px 600px at 12% -8%,#D8EBEE 0%,transparent 62%),radial-gradient(800px 560px at 100% 100%,#DCEBFA 0%,transparent 58%),linear-gradient(180deg,#F7FBFB 0%,#F3F7FB 100%); overflow:hidden;}
 .lg-bg{position:absolute; inset:0; overflow:hidden; pointer-events:none;}
 .lg-blob{position:absolute; border-radius:50%; filter:blur(58px); opacity:.55; will-change:transform;}
-.lg-b1{width:380px; height:380px; background:#FDBA74; top:-90px; left:-70px; animation:lgD1 16s ease-in-out infinite;}
-.lg-b2{width:340px; height:340px; background:#93C5FD; right:-80px; bottom:-70px; animation:lgD2 19s ease-in-out infinite;}
-.lg-b3{width:260px; height:260px; background:#86EFAC; left:56%; top:-100px; opacity:.4; animation:lgD3 22s ease-in-out infinite;}
+.lg-b1{width:380px; height:380px; background:#5FA8B5; top:-90px; left:-70px; animation:lgD1 16s ease-in-out infinite;}
+.lg-b2{width:340px; height:340px; background:#7FB5D0; right:-80px; bottom:-70px; animation:lgD2 19s ease-in-out infinite;}
+.lg-b3{width:260px; height:260px; background:#D88F99; left:56%; top:-100px; opacity:.4; animation:lgD3 22s ease-in-out infinite;}
 @keyframes lgD1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(80px,60px) scale(1.15)}}
 @keyframes lgD2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-70px,-50px) scale(1.12)}}
 @keyframes lgD3{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-60px,70px) scale(1.2)}}
 .lg-f{position:absolute; bottom:-60px; width:36px; height:36px; border-radius:11px; background:rgba(255,255,255,.85); box-shadow:0 6px 18px rgba(28,34,55,.10); display:flex; align-items:center; justify-content:center; opacity:0; animation:lgFloat linear infinite;}
 @keyframes lgFloat{0%{transform:translateY(0) rotate(-8deg); opacity:0}10%{opacity:.95}88%{opacity:.95}100%{transform:translateY(-115vh) rotate(10deg); opacity:0}}
 .login-card{position:relative; z-index:1; background:rgba(255,255,255,.88); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,.95); box-shadow:0 30px 70px rgba(28,34,55,.14),0 4px 14px rgba(28,34,55,.06); animation:lgCard .65s cubic-bezier(.22,.9,.35,1) both;}
-.login-card::before{content:""; position:absolute; left:28px; right:28px; top:-1px; height:4px; border-radius:0 0 6px 6px; background:linear-gradient(90deg,#378ADD,#1D9E75,#F97316,#378ADD); background-size:300% 100%; animation:lgBar 6s linear infinite;}
+.login-card::before{content:""; position:absolute; left:28px; right:28px; top:-1px; height:4px; border-radius:0 0 6px 6px; background:linear-gradient(90deg,#246C84,#3C8484,#842424,#246C84); background-size:300% 100%; animation:lgBar 6s linear infinite;}
 @keyframes lgCard{from{opacity:0; transform:translateY(24px) scale(.97)}to{opacity:1; transform:none}}
 @keyframes lgBar{to{background-position:300% 0}}
 .login-card>*{animation:lgRise .55s cubic-bezier(.22,.9,.35,1) both;}
@@ -318,11 +318,11 @@
 @keyframes lgRise{from{opacity:0; transform:translateY(12px)}to{opacity:1; transform:none}}
 .login-logo-box{animation:lgGlow 2.8s ease-out infinite;}
 .login-logo-box svg{animation:lgBob 3.4s ease-in-out infinite;}
-@keyframes lgGlow{0%{box-shadow:0 3px 12px rgba(249,115,22,.35),0 0 0 0 rgba(249,115,22,.40)}70%,100%{box-shadow:0 3px 12px rgba(249,115,22,.35),0 0 0 16px rgba(249,115,22,0)}}
+@keyframes lgGlow{0%{box-shadow:0 3px 12px rgba(36,108,132,.35),0 0 0 0 rgba(36,108,132,.40)}70%,100%{box-shadow:0 3px 12px rgba(36,108,132,.35),0 0 0 16px rgba(36,108,132,0)}}
 @keyframes lgBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
-.login-title{font-size:25px; background:linear-gradient(90deg,var(--ink) 30%,var(--orange-deep)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; color:transparent;}
+.login-title{font-size:25px; background:linear-gradient(90deg,var(--ink) 30%,#842424); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; color:transparent;}
 .login-field input,.login-field select{background-color:rgba(250,249,246,.9); border-radius:12px; padding:12px 14px;}
-.login-field input:hover,.login-field select:hover{border-color:#F9B27A;}
+.login-field input:hover,.login-field select:hover{border-color:#8DB8C5;}
 .login-field input:focus,.login-field select:focus{transform:translateY(-1px);}
 .login-field label{transition:color .18s;}
 .login-field:focus-within label{color:var(--orange-deep);}
@@ -338,18 +338,18 @@
 
 <!-- LOGIN SCREEN -->
 <div class="login-screen" id="loginScreen">
-  <div class="lg-bg" aria-hidden="true"><i class="lg-blob lg-b1"></i><i class="lg-blob lg-b2"></i><i class="lg-blob lg-b3"></i><span class="lg-f" style="left:8%;animation-duration:16s;animation-delay:0s"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#378ADD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><polyline points="14 3 14 8 19 8"/></svg></span><span class="lg-f" style="left:20%;animation-duration:22s;animation-delay:-9s"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#1D9E75" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="8 12 11 15 16 9"/></svg></span><span class="lg-f" style="left:33%;animation-duration:18s;animation-delay:-4s"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#F97316" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span class="lg-f" style="left:47%;animation-duration:24s;animation-delay:-14s"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#EA6C0A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><polyline points="5 12 12 5 19 12"/></svg></span><span class="lg-f" style="left:61%;animation-duration:17s;animation-delay:-7s"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#378ADD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><polyline points="14 3 14 8 19 8"/></svg></span><span class="lg-f" style="left:75%;animation-duration:21s;animation-delay:-12s"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#1D9E75" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="8 12 11 15 16 9"/></svg></span><span class="lg-f" style="left:89%;animation-duration:19s;animation-delay:-2s"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#EA6C0A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><polyline points="5 12 12 5 19 12"/></svg></span></div>
+  <div class="lg-bg" aria-hidden="true"><i class="lg-blob lg-b1"></i><i class="lg-blob lg-b2"></i><i class="lg-blob lg-b3"></i><span class="lg-f" style="left:8%;animation-duration:16s;animation-delay:0s"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#378ADD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><polyline points="14 3 14 8 19 8"/></svg></span><span class="lg-f" style="left:20%;animation-duration:22s;animation-delay:-9s"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#1D9E75" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="8 12 11 15 16 9"/></svg></span><span class="lg-f" style="left:33%;animation-duration:18s;animation-delay:-4s"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#246C84" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span class="lg-f" style="left:47%;animation-duration:24s;animation-delay:-14s"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#1B566B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><polyline points="5 12 12 5 19 12"/></svg></span><span class="lg-f" style="left:61%;animation-duration:17s;animation-delay:-7s"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#378ADD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><polyline points="14 3 14 8 19 8"/></svg></span><span class="lg-f" style="left:75%;animation-duration:21s;animation-delay:-12s"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#1D9E75" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="8 12 11 15 16 9"/></svg></span><span class="lg-f" style="left:89%;animation-duration:19s;animation-delay:-2s"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#1B566B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><polyline points="5 12 12 5 19 12"/></svg></span></div>
   <div class="login-card">
     <div class="login-logo">
       <div class="login-logo-box">
         <svg viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg" width="38" height="38">
           <rect x="13" y="13" width="18" height="18" rx="3" fill="#fff" opacity="0.95"/>
-          <rect x="17" y="17" width="3" height="3" rx="1" fill="#F97316"/>
-          <rect x="22" y="17" width="3" height="3" rx="1" fill="#F97316"/>
-          <rect x="17" y="22" width="3" height="3" rx="1" fill="#F97316"/>
-          <rect x="22" y="22" width="3" height="3" rx="1" fill="#EA6C0A" opacity="0.7"/>
-          <rect x="17" y="27" width="3" height="3" rx="1" fill="#F97316"/>
-          <rect x="22" y="27" width="3" height="3" rx="1" fill="#F97316"/>
+          <rect x="17" y="17" width="3" height="3" rx="1" fill="#246C84"/>
+          <rect x="22" y="17" width="3" height="3" rx="1" fill="#246C84"/>
+          <rect x="17" y="22" width="3" height="3" rx="1" fill="#246C84"/>
+          <rect x="22" y="22" width="3" height="3" rx="1" fill="#1B566B" opacity="0.7"/>
+          <rect x="17" y="27" width="3" height="3" rx="1" fill="#246C84"/>
+          <rect x="22" y="27" width="3" height="3" rx="1" fill="#246C84"/>
           <rect x="17" y="9" width="2" height="4" rx="1" fill="#fff" opacity="0.85"/>
           <rect x="22" y="9" width="2" height="4" rx="1" fill="#fff" opacity="0.85"/>
           <rect x="27" y="9" width="2" height="4" rx="1" fill="#fff" opacity="0.85"/>
@@ -405,12 +405,12 @@
       <div class="brand">
         <div class="logo-box"><svg viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg" width="34" height="34">
           <rect x="13" y="13" width="18" height="18" rx="3" fill="#fff" opacity="0.95"/>
-          <rect x="17" y="17" width="3" height="3" rx="1" fill="#F97316"/>
-          <rect x="22" y="17" width="3" height="3" rx="1" fill="#F97316"/>
-          <rect x="17" y="22" width="3" height="3" rx="1" fill="#F97316"/>
-          <rect x="22" y="22" width="3" height="3" rx="1" fill="#EA6C0A" opacity="0.7"/>
-          <rect x="17" y="27" width="3" height="3" rx="1" fill="#F97316"/>
-          <rect x="22" y="27" width="3" height="3" rx="1" fill="#F97316"/>
+          <rect x="17" y="17" width="3" height="3" rx="1" fill="#246C84"/>
+          <rect x="22" y="17" width="3" height="3" rx="1" fill="#246C84"/>
+          <rect x="17" y="22" width="3" height="3" rx="1" fill="#246C84"/>
+          <rect x="22" y="22" width="3" height="3" rx="1" fill="#1B566B" opacity="0.7"/>
+          <rect x="17" y="27" width="3" height="3" rx="1" fill="#246C84"/>
+          <rect x="22" y="27" width="3" height="3" rx="1" fill="#246C84"/>
           <rect x="17" y="9" width="2" height="4" rx="1" fill="#fff" opacity="0.85"/>
           <rect x="22" y="9" width="2" height="4" rx="1" fill="#fff" opacity="0.85"/>
           <rect x="27" y="9" width="2" height="4" rx="1" fill="#fff" opacity="0.85"/>
