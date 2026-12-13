@@ -79,7 +79,7 @@
   .upload-card.pjum .upload-avatar{background:var(--pjum-pale); color:var(--pjum-deep);}
   .upload-card.benef .upload-avatar{background:var(--benef-pale); color:var(--benef-deep);}
   .upload-card.dragover .upload-avatar{transform:translateY(-3px) scale(1.06);}
-  .upload-card h3{margin:0 0 4px; font-size:14px; font-weight:700; color:var(--ink); letter-spacing:-.1px;}
+  .upload-card h3{margin:0 0 16px; font-size:14px; font-weight:700; color:var(--ink); letter-spacing:-.1px;}
   .upload-card p.desc{margin:0 0 15px; font-size:11.5px; color:var(--muted); max-width:270px; line-height:1.5;}
   .btn-pick{border:none; border-radius:99px; padding:9px 22px; font-size:12px; font-weight:700; cursor:pointer; color:#fff; display:inline-flex; align-items:center; gap:7px; font-family:var(--font); transition:filter .18s, box-shadow .18s, transform .12s;}
   .btn-pick:active{transform:scale(.97);}
@@ -386,6 +386,7 @@
 .pasangan-info.ok{background:var(--benef-pale); border-color:var(--benef-line); color:var(--benef-deep);}
 .pasangan-info.warn{background:var(--miss-bg); border-color:#F0C9C9; color:var(--miss);}
 .pasangan-info ul{margin:4px 0 0; padding-left:16px;}
+.pasangan-info:empty{display:none;}
 
 </style>
 </head>
@@ -531,7 +532,7 @@
         <div class="upload-card pjum">
           <div class="upload-avatar"><svg class="ic" style="width:26px;height:26px;" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
           <h3>Upload PJUM</h3>
-          <p class="desc">Laporan Uang Muka — sheet "Laporan". Bisa pilih lebih dari satu file.</p>
+          
           <label class="btn-pick"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>Pilih File<input type="file" id="filePJUM" accept=".xlsx" multiple></label>
           <div class="file-list" id="fileListPJUM"></div>
         </div>
@@ -548,11 +549,11 @@
         <div class="upload-card benef">
           <div class="upload-avatar"><svg class="ic" style="width:26px;height:26px;" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
           <h3>Upload Data Benef</h3>
-          <p class="desc">Daftar penerima manfaat — sheet "Benef_List". Bisa pilih lebih dari satu file.</p>
+          
           <label class="btn-pick"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>Pilih File<input type="file" id="fileBenef" accept=".xlsx" multiple></label>
           <div class="file-list" id="fileListBenef"></div>
         </div>
-        <div class="pasangan-info" id="pasanganInfo"></div>
+        
         <button class="btn-kirim benefbtn" id="btnKirimBenef" disabled>
           <svg class="ic" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>Kirim Benef
         </button>
@@ -563,6 +564,8 @@
         </div>
       </div>
     </div>
+
+    <div class="pasangan-info" id="pasanganInfo" style="margin:12px 0 18px;"></div>
 
     <div class="section-title toggleable" id="berkasToggle"><span class="si"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span> Berkas Bernomor <span style="font-size:9px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted-2);margin-left:4px;">— unduh ulang jika perlu koreksi</span><span class="chevron"><svg class="ic" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span></div>
     <div class="berkas-grid" id="berkasGrid">
@@ -1782,6 +1785,7 @@ function cekPasangan(){
 function perbaruiPasangan(){
   const box=document.getElementById('pasanganInfo');
   if(!box) return;
+  if(!pending.PJUM.length&&!pending.Benef.length){box.className='pasangan-info'; box.innerHTML=''; return;}
   const s=cekPasangan();
   box.className='pasangan-info '+s.tone; box.innerHTML=s.html;
 }
