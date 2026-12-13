@@ -410,7 +410,7 @@
         <h3>Aturan unggah</h3>
         <ol>
           <li><span>Siapkan dua berkas dalam format Excel: laporan PJUM dan daftar Benef.</span></li>
-          <li><span>Kirim PJUM dan Benef sekaligus, dan pastikan nama kegiatan di kedua berkas sama persis.<b class="lg-new">Mulai 13 Des 2026</b></span></li>
+          <li><span>PJUM dan Benef boleh dikirim bersamaan atau sendiri-sendiri. Kegiatan tanpa budget atau tanpa benef tetap bisa dikirim.<b class="lg-new">Diperbarui 13 Des 2026</b></span></li>
           <li><span>Masuk dengan nama dan sandi pribadi. Saat pertama kali masuk, buat sandi sendiri.</span></li>
           <li><span>Jaga sandi kamu. Salah sandi 5 kali, akun terkunci 15 menit, dan kamu akan diminta masuk lagi setelah 6 jam.</span></li>
         </ol>
@@ -1731,7 +1731,7 @@ function readFileAll(file){
 /* FIX #6 — pending di-reset saat logout (sudah dihandle di logout handler) */
 const pending={PJUM:[],Benef:[]};
 
-/* ===== Aturan pasangan: PJUM & Benef harus siap bersama, nama kegiatan sama ===== */
+/* ===== Pasangan PJUM & Benef: hanya informasi, tidak mengunci pengiriman ===== */
 function normKeg(s){return String(s==null?'':s).replace(/[\u00A0\u200B\t]+/g,' ').replace(/\s+/g,' ').trim().toLowerCase();}
 function escHtml(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function kegiatanPjum(f){return new Set(((f.parsed&&f.parsed.raw&&f.parsed.raw.items)||[]).map(i=>normKeg(i.kegiatan)).filter(Boolean));}
@@ -1741,37 +1741,43 @@ function kegiatanBenef(f){
   if(idx>-1) r.rows.forEach(row=>{const v=normKeg(row[idx]); if(v) s.add(v);});
   return s;
 }
-const PASANGAN_MULAI='261213'; /* yymmdd: aturan pasangan berlaku untuk unggahan mulai 13 Des 2026 */
-function fileLama(f){const m=/_[BP](\d{6})-/.exec(idDariNamaFileClient(f.fileName)); return !!m&&m[1]<PASANGAN_MULAI;}
+const PASANGAN_INFO_MAKS=4;
+function kegAsliPjum(f){
+  const m=new Map();
+  ((f.parsed&&f.parsed.raw&&f.parsed.raw.items)||[]).forEach(i=>{const k=normKeg(i.kegiatan); if(k&&!m.has(k)) m.set(k,String(i.kegiatan).trim());});
+  return m;
+}
+function kegAsliBenef(f){
+  const r=f.parsed&&f.parsed.raw; const m=new Map(); if(!r) return m;
+  const idx=r.headers.findIndex(h=>normKeg(h)===normKeg('Kegiatan terkait Benef'));
+  if(idx>-1) r.rows.forEach(row=>{const k=normKeg(row[idx]); if(k&&!m.has(k)) m.set(k,String(row[idx]).trim());});
+  return m;
+}
+function gabungKeg(files,fn){
+  const m=new Map();
+  files.forEach(f=>fn(f).forEach((v,k)=>{if(!m.has(k)) m.set(k,v);}));
+  return m;
+}
+/* Tidak ada penguncian: kegiatan bisa berjalan tanpa budget (hanya Benef) atau tanpa benef (hanya PJUM).
+   Perbedaan nama kegiatan hanya ditampilkan sebagai keterangan. */
 function cekPasangan(){
   const P=pending.PJUM, B=pending.Benef, semua=[...P,...B];
-  if(!semua.length) return {siap:false,tone:'wait',html:'Aturan unggah (berlaku mulai 13 Des 2026): file <b>PJUM</b> dan <b>Benef</b> baru harus dipilih bersamaan, dengan <b>nama kegiatan yang sama</b>. Koreksi laporan lama (berkas bernomor sebelum 13 Des 2026) tidak terkena aturan ini.'};
+  if(!semua.length) return {siap:false,tone:'wait',html:'Pilih file <b>PJUM</b> dan/atau <b>Benef</b>. Keduanya boleh dikirim bersamaan atau sendiri-sendiri. Kegiatan tanpa budget (hanya Benef) atau tanpa benef (hanya PJUM) tetap bisa dikirim.'};
   if(semua.some(f=>!f.valid)) return {siap:false,tone:'warn',html:'Ada file yang bermasalah (tanda ✗). Hapus atau ganti file tersebut dulu.'};
-  const Pb=P.filter(f=>!fileLama(f)), Bb=B.filter(f=>!fileLama(f));
-  const nLama=semua.length-Pb.length-Bb.length;
-  const ket=nLama?' (+'+nLama+' koreksi laporan lama)':'';
-  if(!Pb.length&&!Bb.length) return {siap:true,tone:'ok',html:'✓ Hanya koreksi laporan lama ('+nLama+' file), tidak terkena aturan pasangan. Siap dikirim.'};
-  if(!Pb.length) return {siap:false,tone:'wait',html:'File Benef baru sudah dipilih. Tinggal pilih file <b>PJUM</b>-nya.'};
-  if(!Bb.length) return {siap:false,tone:'wait',html:'File PJUM baru sudah dipilih. Tinggal pilih file <b>Benef</b>-nya.'};
-  const masalah=[];
-  const uni=new Set(); Bb.forEach(b=>kegiatanBenef(b).forEach(k=>uni.add(k)));
-  Pb.forEach(p=>{
-    const kp=[...kegiatanPjum(p)];
-    if(!Bb.some(b=>{const kb=kegiatanBenef(b); return kp.every(k=>kb.has(k));})){
-      const items=p.parsed.raw.items||[];
-      const hilang=items.find(i=>normKeg(i.kegiatan)&&!uni.has(normKeg(i.kegiatan)))||items[0]||{};
-      masalah.push('PJUM <b>'+escHtml(p.fileName)+'</b>: kegiatan “'+escHtml(hilang.kegiatan||'')+'” tidak ditemukan di file Benef mana pun.');
-    }
-  });
-  Bb.forEach(b=>{
-    const kb=kegiatanBenef(b);
-    if(!Pb.some(p=>[...kegiatanPjum(p)].every(k=>kb.has(k)))) masalah.push('Benef <b>'+escHtml(b.fileName)+'</b>: tidak ada PJUM dengan kegiatan yang sama.');
-  });
-  if(masalah.length){
-    const tampil=masalah.slice(0,4).map(m=>'<li>'+m+'</li>').join('')+(masalah.length>4?'<li>… +'+(masalah.length-4)+' lagi</li>':'');
-    return {siap:false,tone:'warn',html:'Nama kegiatan PJUM dan Benef belum sama, file belum bisa dikirim:<ul>'+tampil+'</ul>'};
+  if(!P.length||!B.length){
+    const adaP=P.length>0;
+    return {siap:true,tone:'ok',html:'✓ Hanya file <b>'+(adaP?'PJUM':'Benef')+'</b> yang dipilih. Siap dikirim. Pastikan kegiatan ini memang berjalan tanpa '+(adaP?'benef':'budget')+'.'};
   }
-  return {siap:true,tone:'ok',html:'✓ PJUM dan Benef cocok (nama kegiatan sama). Siap dikirim bersamaan'+ket+'.'};
+  const kp=gabungKeg(P,kegAsliPjum), kb=gabungKeg(B,kegAsliBenef);
+  const hanyaP=[...kp].filter(([k])=>!kb.has(k)).map(([,v])=>v);
+  const hanyaB=[...kb].filter(([k])=>!kp.has(k)).map(([,v])=>v);
+  if(!hanyaP.length&&!hanyaB.length) return {siap:true,tone:'ok',html:'✓ PJUM dan Benef memuat nama kegiatan yang sama. Siap dikirim.'};
+  const daftar=arr=>arr.slice(0,PASANGAN_INFO_MAKS).map(v=>'<li>“'+escHtml(v)+'”</li>').join('')+(arr.length>PASANGAN_INFO_MAKS?'<li>… +'+(arr.length-PASANGAN_INFO_MAKS)+' lagi</li>':'');
+  let html='Nama kegiatan PJUM dan Benef tidak seluruhnya sama. File tetap bisa dikirim.';
+  if(hanyaP.length) html+='<br>Hanya ada di PJUM (kegiatan tanpa benef?):<ul>'+daftar(hanyaP)+'</ul>';
+  if(hanyaB.length) html+='Hanya ada di Benef (kegiatan tanpa budget?):<ul>'+daftar(hanyaB)+'</ul>';
+  html+='Jika memang begitu, abaikan. Jika hanya salah ketik, perbaiki berkasnya dulu.';
+  return {siap:true,tone:'wait',html:html};
 }
 function perbaruiPasangan(){
   const box=document.getElementById('pasanganInfo'), btn=document.getElementById('btnKirimBenef');
@@ -1779,7 +1785,9 @@ function perbaruiPasangan(){
   const s=cekPasangan();
   box.className='pasangan-info '+s.tone; box.innerHTML=s.html;
   btn.disabled=!s.siap; btn.classList.toggle('ready',s.siap);
-  const n=s.siap?' ('+pending.PJUM.length+' PJUM + '+pending.Benef.length+' Benef)':'';
+  const nP=pending.PJUM.filter(f=>f.valid).length, nB=pending.Benef.filter(f=>f.valid).length;
+  const bagian=[]; if(nP) bagian.push(nP+' PJUM'); if(nB) bagian.push(nB+' Benef');
+  const n=(s.siap&&bagian.length)?' ('+bagian.join(' + ')+')':'';
   btn.innerHTML='<svg class="ic" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>Kirim PJUM & Benef'+n;
 }
 let sedangKirimPasangan=false;
