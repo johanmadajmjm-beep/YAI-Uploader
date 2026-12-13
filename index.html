@@ -1642,13 +1642,13 @@ function kunciBarisBenef(parsed){
         iKeg=cari('Kegiatan terkait Benef'),iTgl=cari('Tanggal Kegiatan');
   return ((parsed.raw&&parsed.raw.rows)||[]).map(r=>{
     const tgl=iTgl>-1?String(r[iTgl]||'').slice(0,10):'';
-    return norm(iNama>-1?r[iNama]:'')+norm(iDesa>-1?r[iDesa]:'')+norm(iKeg>-1?r[iKeg]:'')+tgl;
+    return norm(iNama>-1?r[iNama]:'')+'|'+norm(iDesa>-1?r[iDesa]:'')+'|'+norm(iKeg>-1?r[iKeg]:'')+'|'+tgl;
   });
 }
 function kunciBarisPjum(parsed){
   const norm=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
   return ((parsed.raw&&parsed.raw.items)||[]).map(it=>
-    norm(it.keterangan)+'||'+norm(it.kegiatan)+String(it.tanggal||'').slice(0,10));
+    norm(it.keterangan)+'||'+norm(it.kegiatan)+'|'+String(it.tanggal||'').slice(0,10));
 }
 function kunciBaris(jenis,parsed){ return jenis==='Benef'?kunciBarisBenef(parsed):kunciBarisPjum(parsed); }
 function contohKunci(arr){
@@ -2013,6 +2013,12 @@ async function kirimBatch(jenis){
     let idLaporan=idFile;
 
     if(cek){
+      if(cek.mode==='terblokir'){
+        modal.classList.remove('show');
+        alert('TIDAK DIIZINKAN\n\nBerkas: '+it.fileName+'\n\n'+(cek.pesan||'Laporan ini milik staf lain.'));
+        modal.classList.add('show');
+        dilewati.push(it.fileName);setProgress(filePct1,it.fileName,`File ${i+1} / ${valid.length}`,'Ditolak: laporan milik staf lain');continue;
+      }
       if(cek.mode==='koreksi'){
         modal.classList.remove('show');
         const ok=konfirmasiKoreksi(it.fileName,cek.info);
@@ -2230,7 +2236,9 @@ btnEditSave.addEventListener('click',async()=>{
     }
     const res=await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},redirect:'follow',body:JSON.stringify(body)});
     const json=await res.json();
-    if(json.gsheet==='ok'&&json.drive==='ok'){
+    if(json.error){
+      showToast(json.error);
+    } else if(json.gsheet==='ok'&&json.drive==='ok'){
       showToast(json.savedAs?`Tersimpan — file baru: ${json.savedAs}`:'Perubahan tersimpan');
     } else {
       showToast(`Simpan sebagian gagal — Gsheet:${json.gsheet}, Gdrive:${json.drive}`);
