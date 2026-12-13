@@ -297,19 +297,47 @@
   .riwayat-card td.nw, .riwayat-card td:nth-child(3), .riwayat-card td:nth-child(4), .riwayat-card th{white-space:nowrap;}
   .kg{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:1.45;}
 
-/* ===== Halaman login: segar + animasi ===== */
-.login-screen{background:radial-gradient(900px 600px at 12% -8%,#D8EBEE 0%,transparent 62%),radial-gradient(800px 560px at 100% 100%,#DCEBFA 0%,transparent 58%),linear-gradient(180deg,#F7FBFB 0%,#F3F7FB 100%); overflow:hidden;}
+/* ===== Halaman login: dua panel (info aplikasi + masuk), tema gelap ===== */
+.login-screen{padding:0; align-items:stretch; justify-content:stretch; background:#0D171B; overflow:hidden;}
+.login-screen.show{display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr); grid-template-rows:minmax(100%,auto); overflow-x:hidden; overflow-y:auto;}
 .lg-bg{position:absolute; inset:0; overflow:hidden; pointer-events:none;}
-.lg-blob{position:absolute; border-radius:50%; filter:blur(58px); opacity:.55; will-change:transform;}
-.lg-b1{width:380px; height:380px; background:#5FA8B5; top:-90px; left:-70px; animation:lgD1 16s ease-in-out infinite;}
-.lg-b2{width:340px; height:340px; background:#7FB5D0; right:-80px; bottom:-70px; animation:lgD2 19s ease-in-out infinite;}
-.lg-b3{width:260px; height:260px; background:#D88F99; left:56%; top:-100px; opacity:.4; animation:lgD3 22s ease-in-out infinite;}
-@keyframes lgD1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(80px,60px) scale(1.15)}}
-@keyframes lgD2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-70px,-50px) scale(1.12)}}
-@keyframes lgD3{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-60px,70px) scale(1.2)}}
-.lg-f{position:absolute; bottom:-60px; width:36px; height:36px; border-radius:11px; background:rgba(255,255,255,.85); box-shadow:0 6px 18px rgba(28,34,55,.10); display:flex; align-items:center; justify-content:center; opacity:0; animation:lgFloat linear infinite;}
-@keyframes lgFloat{0%{transform:translateY(0) rotate(-8deg); opacity:0}10%{opacity:.95}88%{opacity:.95}100%{transform:translateY(-115vh) rotate(10deg); opacity:0}}
-.login-card{position:relative; z-index:1; background:rgba(255,255,255,.88); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,.95); box-shadow:0 30px 70px rgba(28,34,55,.14),0 4px 14px rgba(28,34,55,.06); animation:lgCard .65s cubic-bezier(.22,.9,.35,1) both;}
+.lg-blob{position:absolute; border-radius:50%; filter:blur(70px); opacity:.28; will-change:transform;}
+.lg-b1{width:420px; height:420px; background:#246C84; top:-120px; right:-80px; animation:lgD1 18s ease-in-out infinite;}
+.lg-b2{width:380px; height:380px; background:#3C8484; right:8%; bottom:-140px; animation:lgD2 21s ease-in-out infinite;}
+.lg-b3{width:300px; height:300px; background:#842424; right:-90px; top:46%; opacity:.18; animation:lgD3 24s ease-in-out infinite;}
+@keyframes lgD1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-60px,50px) scale(1.15)}}
+@keyframes lgD2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-50px,-40px) scale(1.12)}}
+@keyframes lgD3{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-40px,60px) scale(1.2)}}
+.lg-f{position:absolute; bottom:-60px; width:36px; height:36px; border-radius:11px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.08); display:flex; align-items:center; justify-content:center; opacity:0; animation:lgFloat linear infinite;}
+@keyframes lgFloat{0%{transform:translateY(0) rotate(-8deg); opacity:0}10%{opacity:.8}88%{opacity:.8}100%{transform:translateY(-115vh) rotate(10deg); opacity:0}}
+.lg-hero{position:relative; z-index:1; overflow:hidden; display:flex; flex-direction:column; justify-content:center; padding:48px clamp(26px,5.2vw,76px); color:#fff; background:radial-gradient(900px 600px at 0% 0%,rgba(255,255,255,.10),transparent 60%),linear-gradient(160deg,#0A3446 0%,#17687B 52%,#2E8B8C 100%);}
+.lg-ring{position:absolute; border-radius:50%; border:1.5px solid rgba(255,255,255,.13); pointer-events:none; animation:lgRing 9s ease-in-out infinite;}
+.lg-r1{width:560px; height:560px; top:-210px; right:-190px;}
+.lg-r2{width:380px; height:380px; top:-120px; right:-95px; animation-delay:-3s;}
+.lg-r3{width:300px; height:300px; bottom:-150px; left:-120px; animation-delay:-5s;}
+@keyframes lgRing{0%,100%{transform:scale(1); opacity:.9}50%{transform:scale(1.06); opacity:.45}}
+.lg-hero-in{position:relative; z-index:1; max-width:560px; display:flex; flex-direction:column; gap:18px;}
+.lg-hero-in>*{animation:lgRise .6s cubic-bezier(.22,.9,.35,1) both;}
+.lg-hero-in>*:nth-child(1){animation-delay:.05s}.lg-hero-in>*:nth-child(2){animation-delay:.12s}.lg-hero-in>*:nth-child(3){animation-delay:.19s}.lg-hero-in>*:nth-child(4){animation-delay:.26s}.lg-hero-in>*:nth-child(5){animation-delay:.33s}.lg-hero-in>*:nth-child(6){animation-delay:.40s}
+.lg-badge{align-self:flex-start; font-size:11px; font-weight:800; letter-spacing:1.4px; text-transform:uppercase; padding:6px 14px; border-radius:99px; border:1px solid rgba(255,255,255,.4); background:rgba(255,255,255,.08);}
+.lg-h1{margin:0; font-size:clamp(30px,3.6vw,44px); line-height:1.08; font-weight:800; letter-spacing:-.8px;}
+.lg-lead{margin:0; font-size:14.5px; line-height:1.65; color:rgba(255,255,255,.88); max-width:490px;}
+.lg-dots{display:flex; gap:10px;}
+.lg-dots i{width:12px; height:12px; border-radius:50%; background:rgba(255,255,255,.9); animation:lgDot 2.4s ease-in-out infinite;}
+.lg-dots i:nth-child(2){animation-delay:.2s}.lg-dots i:nth-child(3){animation-delay:.4s}.lg-dots i:nth-child(4){animation-delay:.6s}.lg-dots i:nth-child(5){animation-delay:.8s}.lg-dots i:nth-child(6){animation-delay:1s}
+@keyframes lgDot{0%,100%{opacity:.25; transform:scale(.85)}50%{opacity:1; transform:scale(1)}}
+.lg-chips{display:flex; flex-wrap:wrap; gap:10px;}
+.lg-chip{display:inline-flex; align-items:center; gap:8px; padding:9px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.10); font-size:12.5px; font-weight:700; -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); transition:transform .2s, background .2s;}
+.lg-chip:hover{transform:translateY(-2px); background:rgba(255,255,255,.18);}
+.lg-chip svg,.lg-rules h3 svg{width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none;}
+.lg-rules{border:1px solid rgba(255,255,255,.22); background:rgba(6,32,44,.38); border-radius:16px; padding:16px 18px; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);}
+.lg-rules h3{margin:0 0 11px; font-size:12px; font-weight:800; letter-spacing:1.1px; text-transform:uppercase; color:rgba(255,255,255,.82); display:flex; align-items:center; gap:8px;}
+.lg-rules ul{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:9px;}
+.lg-rules li{display:flex; gap:10px; font-size:13px; line-height:1.5; color:rgba(255,255,255,.93);}
+.lg-rules li::before{content:"✓"; flex:none; width:20px; height:20px; margin-top:1px; border-radius:50%; background:rgba(255,255,255,.16); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:800;}
+.lg-new{display:inline-block; margin-left:8px; padding:1px 9px; border-radius:99px; background:#842424; color:#fff; font-size:10.5px; font-weight:800; letter-spacing:.3px; white-space:nowrap;}
+.lg-side{position:relative; z-index:1; display:flex; align-items:center; justify-content:center; padding:32px 28px;}
+.login-card{position:relative; z-index:1; max-width:440px; background:rgba(22,35,41,.92); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border:1px solid #29404A; box-shadow:0 30px 70px rgba(0,0,0,.45); animation:lgCard .65s cubic-bezier(.22,.9,.35,1) both;}
 .login-card::before{content:""; position:absolute; left:28px; right:28px; top:-1px; height:4px; border-radius:0 0 6px 6px; background:linear-gradient(90deg,#246C84,#3C8484,#842424,#246C84); background-size:300% 100%; animation:lgBar 6s linear infinite;}
 @keyframes lgCard{from{opacity:0; transform:translateY(24px) scale(.97)}to{opacity:1; transform:none}}
 @keyframes lgBar{to{background-position:300% 0}}
@@ -318,20 +346,33 @@
 @keyframes lgRise{from{opacity:0; transform:translateY(12px)}to{opacity:1; transform:none}}
 .login-logo-box{animation:lgGlow 2.8s ease-out infinite;}
 .login-logo-box svg{animation:lgBob 3.4s ease-in-out infinite;}
-@keyframes lgGlow{0%{box-shadow:0 3px 12px rgba(36,108,132,.35),0 0 0 0 rgba(36,108,132,.40)}70%,100%{box-shadow:0 3px 12px rgba(36,108,132,.35),0 0 0 16px rgba(36,108,132,0)}}
+@keyframes lgGlow{0%{box-shadow:0 3px 12px rgba(36,108,132,.45),0 0 0 0 rgba(79,179,196,.45)}70%,100%{box-shadow:0 3px 12px rgba(36,108,132,.45),0 0 0 16px rgba(79,179,196,0)}}
 @keyframes lgBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
-.login-title{font-size:25px; background:linear-gradient(90deg,var(--ink) 30%,#842424); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; color:transparent;}
-.login-field input,.login-field select{background-color:rgba(250,249,246,.9); border-radius:12px; padding:12px 14px;}
-.login-field input:hover,.login-field select:hover{border-color:#8DB8C5;}
-.login-field input:focus,.login-field select:focus{transform:translateY(-1px);}
-.login-field label{transition:color .18s;}
-.login-field:focus-within label{color:var(--orange-deep);}
+.login-logo-text h2{color:#fff;}
+.login-logo-text p{color:#8EA8B0;}
+.login-title{font-size:25px; background:none; -webkit-text-fill-color:#fff; color:#fff;}
+.login-sub{color:#93AAB2;}
+.login-field label{color:#8EA8B0; transition:color .18s;}
+.login-field:focus-within label{color:#7FD0DC;}
+.login-field input,.login-field select{background-color:#0E181C; border-color:#2B414A; color:#fff; border-radius:12px; padding:12px 14px;}
+.login-field input::placeholder{color:#5E7780;}
+.login-field input:hover,.login-field select:hover{border-color:#3F6676;}
+.login-field input:focus,.login-field select:focus{border-color:#4FB3C4; box-shadow:0 0 0 3px rgba(79,179,196,.22); background-color:#0E181C; transform:translateY(-1px);}
+.login-field select option{background:#0F1A1E; color:#fff;}
+.login-error{color:#FF9B9B;}
+#btnLupaSandi{color:#8EA8B0!important;}
 .btn-login{position:relative; overflow:hidden; padding:14px; font-size:14px;}
-.btn-login::after{content:""; position:absolute; top:0; bottom:0; width:60px; left:-90px; background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent); transform:skewX(-20deg); animation:lgShine 3.6s ease-in-out infinite;}
+.btn-login::after{content:""; position:absolute; top:0; bottom:0; width:60px; left:-90px; background:linear-gradient(100deg,transparent,rgba(255,255,255,.4),transparent); transform:skewX(-20deg); animation:lgShine 3.6s ease-in-out infinite;}
 @keyframes lgShine{0%,55%{left:-90px}100%{left:130%}}
 .btn-login:hover{transform:translateY(-1px);}
 .btn-login:active{transform:scale(.985);}
-@media (prefers-reduced-motion:reduce){.lg-blob,.lg-f,.login-card,.login-card::before,.login-card>*,.login-logo-box,.login-logo-box svg,.btn-login::after{animation:none!important}.lg-f{display:none}}
+@media (max-width:900px){
+  .login-screen.show{display:flex; flex-direction:column;}
+  .lg-hero{flex:none; padding:34px 22px 28px;}
+  .lg-r2,.lg-r3,.lg-dots{display:none;}
+  .lg-side{flex:none; padding:26px 16px 40px;}
+}
+@media (prefers-reduced-motion:reduce){.lg-blob,.lg-f,.lg-ring,.lg-dots i,.lg-hero-in>*,.login-card,.login-card::before,.login-card>*,.login-logo-box,.login-logo-box svg,.btn-login::after{animation:none!important}.lg-f{display:none}}
 
 /* ===== Aturan pasangan PJUM & Benef ===== */
 .pasangan-info{font-size:12px; line-height:1.55; border-radius:12px; padding:10px 12px; margin:0 0 10px; border:1px solid var(--line); background:var(--card-2); color:var(--ink-2);}
@@ -346,7 +387,33 @@
 <!-- LOGIN SCREEN -->
 <div class="login-screen" id="loginScreen">
   <div class="lg-bg" aria-hidden="true"><i class="lg-blob lg-b1"></i><i class="lg-blob lg-b2"></i><i class="lg-blob lg-b3"></i><span class="lg-f" style="left:8%;animation-duration:16s;animation-delay:0s"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#378ADD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><polyline points="14 3 14 8 19 8"/></svg></span><span class="lg-f" style="left:20%;animation-duration:22s;animation-delay:-9s"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#1D9E75" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="8 12 11 15 16 9"/></svg></span><span class="lg-f" style="left:33%;animation-duration:18s;animation-delay:-4s"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#246C84" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span class="lg-f" style="left:47%;animation-duration:24s;animation-delay:-14s"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#1B566B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><polyline points="5 12 12 5 19 12"/></svg></span><span class="lg-f" style="left:61%;animation-duration:17s;animation-delay:-7s"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#378ADD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><polyline points="14 3 14 8 19 8"/></svg></span><span class="lg-f" style="left:75%;animation-duration:21s;animation-delay:-12s"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#1D9E75" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="8 12 11 15 16 9"/></svg></span><span class="lg-f" style="left:89%;animation-duration:19s;animation-delay:-2s"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#1B566B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><polyline points="5 12 12 5 19 12"/></svg></span></div>
-  <div class="login-card">
+  
+  <section class="lg-hero" aria-label="Tentang aplikasi">
+    <i class="lg-ring lg-r1"></i><i class="lg-ring lg-r2"></i><i class="lg-ring lg-r3"></i>
+    <div class="lg-hero-in">
+      <span class="lg-badge">Yayasan Ayo Indonesia</span>
+      <h1 class="lg-h1">Uploader PJUM &amp; Benef</h1>
+      <p class="lg-lead">Satu pintu bagi staf untuk mengirim Laporan Uang Muka (PJUM) dan daftar penerima manfaat (Benef). Data masuk ke Google Sheet, berkasnya tersimpan di Google Drive.</p>
+      <span class="lg-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <div class="lg-chips">
+        <span class="lg-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Unggah PJUM</span>
+        <span class="lg-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Unggah Benef</span>
+        <span class="lg-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Berkas bernomor</span>
+        <span class="lg-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Riwayat upload</span>
+      </div>
+      <div class="lg-rules">
+        <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Aturan unggah</h3>
+        <ul>
+          <li><span>File berformat .xlsx. PJUM memakai sheet “Laporan”, Benef memakai sheet “Benef_List”.</span></li>
+          <li><span>PJUM dan Benef dikirim bersamaan dengan nama kegiatan yang sama.<b class="lg-new">Mulai 13 Des 2026</b></span></li>
+          <li><span>Masuk dengan nama staf dan sandi pribadi. Saat pertama masuk, buat sandi sendiri.</span></li>
+          <li><span>Sesi berlaku 6 jam. Salah sandi 5 kali mengunci akun 15 menit. Lupa sandi? Gunakan “Lupa sandi?” lalu hubungi admin.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+  <div class="lg-side">
+<div class="login-card">
     <div class="login-logo">
       <div class="login-logo-box">
         <svg viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg" width="38" height="38">
@@ -401,6 +468,7 @@
     </button>
 
     <button type="button" id="btnLupaSandi" style="display:none; width:100%; margin-top:12px; background:none; border:none; color:var(--muted); font-size:11.5px; font-family:var(--font); cursor:pointer; text-decoration:underline;">Lupa sandi?</button>
+  </div>
   </div>
 </div>
 
