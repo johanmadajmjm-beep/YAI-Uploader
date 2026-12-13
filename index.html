@@ -889,6 +889,7 @@ document.getElementById('btnLogout').addEventListener('click', ()=>{
   localStorage.removeItem('staf_token');
   CURRENT_STAF = '';
   SUBMISSION_LOG = [];
+  SERVER_LOG = null;
 
   /* Bersihkan pending file */
   pending.PJUM = [];
@@ -945,12 +946,32 @@ const ICON_X    = `<svg class="ic" viewBox="0 0 24 24" style="width:.9em;height:
 const ICON_DL   = `<svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
 const ICON_INBOX= `<svg class="ic ic-empty" viewBox="0 0 24 24" style="stroke-width:1.5;"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>`;
 
+/* Riwayat & rekap dari sheet Riwayat_Upload (sumber utama; data lokal hanya cadangan saat offline) */
+let SERVER_LOG = null;
+async function ambilRiwayatLog(){
+  try{
+    const res  = await fetch(`${GAS_URL}?action=getRiwayatLog&staf=${encodeURIComponent(CURRENT_STAF)}`, {redirect:'follow'});
+    const json = await res.json();
+    if(json && !json.error && Array.isArray(json.riwayat)){ SERVER_LOG = json; return true; }
+  }catch(e){}
+  return false;
+}
+
 function renderKpiCards(){
-  const mine       = SUBMISSION_LOG.filter(l=>l.staf===CURRENT_STAF);
-  const pjumBulan  = mine.filter(l=>l.jenis==='PJUM' && isThisMonth(l.tgl)).length;
-  const pjumTotal  = mine.filter(l=>l.jenis==='PJUM').length;
-  const benefBulan = mine.filter(l=>l.jenis==='Benef' && isThisMonth(l.tgl)).length;
-  const benefTotal = mine.filter(l=>l.jenis==='Benef').length;
+  let pjumBulan, pjumTotal, benefBulan, benefTotal;
+  if(SERVER_LOG){
+    const rk = (SERVER_LOG.rekap || {})[CURRENT_STAF] || {PJUM:0, Benef:0};
+    const bulanIni = jenis => SERVER_LOG.riwayat.filter(e =>
+      e.jenis===jenis && e.sheet==='ok' && e.aksi!=='edit' && isThisMonth(String(e.waktu||'').slice(0,10))).length;
+    pjumTotal = rk.PJUM;  benefTotal = rk.Benef;
+    pjumBulan = bulanIni('PJUM');  benefBulan = bulanIni('Benef');
+  } else {
+    const mine = SUBMISSION_LOG.filter(l=>l.staf===CURRENT_STAF);
+    pjumBulan  = mine.filter(l=>l.jenis==='PJUM' && isThisMonth(l.tgl)).length;
+    pjumTotal  = mine.filter(l=>l.jenis==='PJUM').length;
+    benefBulan = mine.filter(l=>l.jenis==='Benef' && isThisMonth(l.tgl)).length;
+    benefTotal = mine.filter(l=>l.jenis==='Benef').length;
+  }
   document.getElementById('kpiStatus').innerHTML = `
     <div class="kpi"><div class="kpi-top"><span class="icon-circle">${ICON_DOC}</span><span class="label">PJUM bulan ini<br>(${bulanNamaNow()})</span></div><div class="value">${pjumBulan}</div><div class="unit">Laporan</div></div>
     <div class="kpi"><div class="kpi-top"><span class="icon-circle">${ICON_CLOUD}</span><span class="label">Total PJUM<br>sudah di-upload</span></div><div class="value">${pjumTotal}</div><div class="unit">Laporan</div></div>
@@ -1001,9 +1022,11 @@ async function pullFromServer(staf){
 }
 
 async function renderStatus(){
-  const ok = await pullFromServer(CURRENT_STAF);
+  const hasil = await Promise.all([pullFromServer(CURRENT_STAF), ambilRiwayatLog()]);
+  const ok = hasil[0];
   renderKpiCards();
   renderRiwayat();
+  renderBerkasBernomor();
   /* Tampilkan indikator status sinkronisasi supaya staf tahu
      apakah yang tampil sudah lengkap dari server atau hanya lokal. */
   setSyncBadge(ok);
@@ -1026,6 +1049,33 @@ function statusPill(v){ return v==='ok'
   : `<span class="status-pill bad">${ICON_X} Gagal</span>`; }
 
 function renderRiwayat(){
+  if(!SERVER_LOG){ renderRiwayatLokal(); return; }
+  const terkini = {};
+  SUBMISSION_LOG.forEach(l => { if(l.idLaporan) terkini[l.idLaporan] = l; });
+  const LABEL = { baru:'Upload baru', koreksi:'Koreksi', edit:'Edit' };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  function barisHtml(jenis){
+    const data = SERVER_LOG.riwayat.filter(e => e.jenis === jenis);
+    if(!data.length) return `<tr><td colspan="4"><div class="empty-state">${ICON_INBOX}<div class="txt">Belum ada laporan ${jenis}.</div></div></td></tr>`;
+    return data.map(e => {
+      const cur   = terkini[e.idLaporan];
+      const judul = (cur && cur.kegiatan) || e.namaFile;
+      const file  = cur ? cur.file : '';
+      const w     = String(e.waktu || '');
+      return `<tr class="clickable" data-jenis="${jenis}" data-file="${esc(file)}"${file ? '' : ' style="cursor:default"'}>
+        <td><div class="kg">${esc(judul)}</div></td>
+        <td class="nw">${esc(w.slice(0,10))}<div style="font-size:10px;color:var(--muted-2);">${esc(w.slice(11,16))} · ${esc(LABEL[e.aksi] || e.aksi)}</div></td>
+        <td>${statusPill(e.sheet)}</td><td>${statusPill(e.drive)}</td></tr>`;
+    }).join('');
+  }
+  document.getElementById('logPjumBody').innerHTML  = barisHtml('PJUM');
+  document.getElementById('logBenefBody').innerHTML = barisHtml('Benef');
+  document.querySelectorAll('tr.clickable').forEach(tr => {
+    tr.addEventListener('click', () => { if(tr.dataset.file) openEditModal(tr.dataset.jenis, tr.dataset.file); });
+  });
+}
+
+function renderRiwayatLokal(){
   /* Dedup per idLaporan (stabil); fallback fileName. Ambil entri terbaru. */
   function dedupLog(entries){
     const grup = new Map();
@@ -1400,7 +1450,19 @@ function triggerUnduh(namaFile, b64){
 
 function renderBerkasBernomor(){
   if(!CURRENT_STAF) return;
-  const semua = loadBerkas(CURRENT_STAF);
+  let semua = loadBerkas(CURRENT_STAF);
+  if(SERVER_LOG){
+    /* Berkas terkini per laporan, dari sheet Riwayat_Upload (urutan: terbaru dulu) */
+    const sudah = new Set(), dariServer = [];
+    SERVER_LOG.riwayat.forEach(e => {
+      const k = e.idLaporan || e.namaFile;
+      if(sudah.has(k)) return;
+      sudah.add(k);
+      if(e.sheet !== 'ok' || e.drive !== 'ok' || !e.namaFile) return;
+      dariServer.push({ nama:e.namaFile, jenis:e.jenis, tgl:String(e.waktu||'').slice(0,10), tglWaktu:e.waktu, server:true });
+    });
+    semua = dariServer.reverse();
+  }
   const pjum  = semua.filter(b=>b.jenis==='PJUM').slice().reverse();
   const benef = semua.filter(b=>b.jenis==='Benef').slice().reverse();
 
@@ -1414,7 +1476,7 @@ function renderBerkasBernomor(){
       </div>
       <div class="berkas-actions">
         <button class="btn-unduh-berkas" data-nama="${b.nama}">Unduh</button>
-        <button class="btn-hapus-berkas" data-nama="${b.nama}" title="Hapus dari daftar">✕</button>
+        ${b.server ? '' : `<button class="btn-hapus-berkas" data-nama="${b.nama}" title="Hapus dari daftar">✕</button>`}
       </div>
     </div>`;
   }
@@ -1675,7 +1737,7 @@ async function kirimKeGAS(jenis,parsed,fileName,b64,onProgress,idLaporan){
         try{
           const res=await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},redirect:'follow',
             body:JSON.stringify({action:'uploadBenefChunk',staf:CURRENT_STAF,fileName,driveStatus,
-                                 isFirst:i===0,totalChunks:numChunks,chunkIndex:i,
+                                 isFirst:i===0,totalChunks:numChunks,chunkIndex:i,totalRows:total,
                                  idLaporan:idLaporan||'',parsed:{headers:rawToSend.headers,rows:chunkRows}})});
           const json=await res.json();
           if(json.gsheet!=='ok'){allOk=false;break;}
@@ -1809,6 +1871,7 @@ async function kirimBatch(jenis){
   /* Refresh KPI + riwayat setelah upload selesai */
   renderKpiCards();
   renderRiwayat();
+  renderStatus();
 
   const errDetail=kirimKeGAS._lastError?` — Error: ${kirimKeGAS._lastError}`:'';
   if(gagal===0) showToast(`${sukses} file ${jenis} terkirim ke Google Sheet & Google Drive`);
@@ -1976,6 +2039,7 @@ btnEditSave.addEventListener('click',async()=>{
     closeEditModal();
     renderKpiCards();
     renderRiwayat();
+    renderStatus();
   }catch(err){showToast('Gagal menyimpan perubahan.');}
   finally{btnEditSave.disabled=false;btnEditSave.textContent='Simpan';}
 });
