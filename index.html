@@ -1663,31 +1663,37 @@ function kegiatanBenef(f){
   if(idx>-1) r.rows.forEach(row=>{const v=normKeg(row[idx]); if(v) s.add(v);});
   return s;
 }
+const PASANGAN_MULAI='261213'; /* yymmdd: aturan pasangan berlaku untuk unggahan mulai 13 Des 2026 */
+function fileLama(f){const m=/_[BP](\d{6})-/.exec(idDariNamaFileClient(f.fileName)); return !!m&&m[1]<PASANGAN_MULAI;}
 function cekPasangan(){
-  const P=pending.PJUM, B=pending.Benef;
-  if(!P.length&&!B.length) return {siap:false,tone:'wait',html:'Aturan unggah: file <b>PJUM</b> dan file <b>Benef</b> harus dipilih bersamaan, dengan <b>nama kegiatan yang sama</b>. Tombol kirim aktif setelah keduanya cocok.'};
-  if(!P.length) return {siap:false,tone:'wait',html:'File Benef sudah dipilih. Tinggal pilih file <b>PJUM</b>-nya.'};
-  if(!B.length) return {siap:false,tone:'wait',html:'File PJUM sudah dipilih. Tinggal pilih file <b>Benef</b>-nya.'};
-  if([...P,...B].some(f=>!f.valid)) return {siap:false,tone:'warn',html:'Ada file yang bermasalah (tanda ✗). Hapus atau ganti file tersebut dulu.'};
+  const P=pending.PJUM, B=pending.Benef, semua=[...P,...B];
+  if(!semua.length) return {siap:false,tone:'wait',html:'Aturan unggah (berlaku mulai 13 Des 2026): file <b>PJUM</b> dan <b>Benef</b> baru harus dipilih bersamaan, dengan <b>nama kegiatan yang sama</b>. Koreksi laporan lama (berkas bernomor sebelum 13 Des 2026) tidak terkena aturan ini.'};
+  if(semua.some(f=>!f.valid)) return {siap:false,tone:'warn',html:'Ada file yang bermasalah (tanda ✗). Hapus atau ganti file tersebut dulu.'};
+  const Pb=P.filter(f=>!fileLama(f)), Bb=B.filter(f=>!fileLama(f));
+  const nLama=semua.length-Pb.length-Bb.length;
+  const ket=nLama?' (+'+nLama+' koreksi laporan lama)':'';
+  if(!Pb.length&&!Bb.length) return {siap:true,tone:'ok',html:'✓ Hanya koreksi laporan lama ('+nLama+' file), tidak terkena aturan pasangan. Siap dikirim.'};
+  if(!Pb.length) return {siap:false,tone:'wait',html:'File Benef baru sudah dipilih. Tinggal pilih file <b>PJUM</b>-nya.'};
+  if(!Bb.length) return {siap:false,tone:'wait',html:'File PJUM baru sudah dipilih. Tinggal pilih file <b>Benef</b>-nya.'};
   const masalah=[];
-  const uni=new Set(); B.forEach(b=>kegiatanBenef(b).forEach(k=>uni.add(k)));
-  P.forEach(p=>{
+  const uni=new Set(); Bb.forEach(b=>kegiatanBenef(b).forEach(k=>uni.add(k)));
+  Pb.forEach(p=>{
     const kp=[...kegiatanPjum(p)];
-    if(!B.some(b=>{const kb=kegiatanBenef(b); return kp.every(k=>kb.has(k));})){
+    if(!Bb.some(b=>{const kb=kegiatanBenef(b); return kp.every(k=>kb.has(k));})){
       const items=p.parsed.raw.items||[];
       const hilang=items.find(i=>normKeg(i.kegiatan)&&!uni.has(normKeg(i.kegiatan)))||items[0]||{};
       masalah.push('PJUM <b>'+escHtml(p.fileName)+'</b>: kegiatan “'+escHtml(hilang.kegiatan||'')+'” tidak ditemukan di file Benef mana pun.');
     }
   });
-  B.forEach(b=>{
+  Bb.forEach(b=>{
     const kb=kegiatanBenef(b);
-    if(!P.some(p=>[...kegiatanPjum(p)].every(k=>kb.has(k)))) masalah.push('Benef <b>'+escHtml(b.fileName)+'</b>: tidak ada PJUM dengan kegiatan yang sama.');
+    if(!Pb.some(p=>[...kegiatanPjum(p)].every(k=>kb.has(k)))) masalah.push('Benef <b>'+escHtml(b.fileName)+'</b>: tidak ada PJUM dengan kegiatan yang sama.');
   });
   if(masalah.length){
     const tampil=masalah.slice(0,4).map(m=>'<li>'+m+'</li>').join('')+(masalah.length>4?'<li>… +'+(masalah.length-4)+' lagi</li>':'');
     return {siap:false,tone:'warn',html:'Nama kegiatan PJUM dan Benef belum sama, file belum bisa dikirim:<ul>'+tampil+'</ul>'};
   }
-  return {siap:true,tone:'ok',html:'✓ PJUM dan Benef cocok (nama kegiatan sama). Siap dikirim bersamaan.'};
+  return {siap:true,tone:'ok',html:'✓ PJUM dan Benef cocok (nama kegiatan sama). Siap dikirim bersamaan'+ket+'.'};
 }
 function perbaruiPasangan(){
   const box=document.getElementById('pasanganInfo'), btn=document.getElementById('btnKirimBenef');
@@ -1705,9 +1711,11 @@ async function kirimPasangan(){
   if(!s.siap){showToast('PJUM dan Benef belum cocok — lihat keterangan di atas tombol.');return;}
   sedangKirimPasangan=true;
   try{
-    const r=await kirimBatch('PJUM');
-    if(!r||!r.ok){showToast('PJUM belum terkirim sempurna, Benef tidak dikirim. Pilih ulang file PJUM lalu kirim lagi.');return;}
-    await kirimBatch('Benef');
+    if(pending.PJUM.some(f=>f.valid)){
+      const r=await kirimBatch('PJUM');
+      if(!r||!r.ok){showToast('PJUM belum terkirim sempurna, Benef tidak dikirim. Pilih ulang file PJUM lalu kirim lagi.');return;}
+    }
+    if(pending.Benef.some(f=>f.valid)) await kirimBatch('Benef');
   } finally { sedangKirimPasangan=false; perbaruiPasangan(); }
 }
 
