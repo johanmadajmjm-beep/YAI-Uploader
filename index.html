@@ -1245,7 +1245,8 @@ function cellVal(ws, addr){ const c = ws[addr]; return c ? c.v : null; }
 function excelDateToStr(v){
   if(!v) return '';
   if(v instanceof Date){
-    const y=v.getUTCFullYear(), m=String(v.getUTCMonth()+1).padStart(2,'0'), d=String(v.getUTCDate()).padStart(2,'0');
+    /* SheetJS (cellDates) membuat Date pada tengah malam waktu LOKAL, jadi pakai komponen lokal (bukan UTC) agar tanggal tidak mundur 1 hari */
+    const y=v.getFullYear(), m=String(v.getMonth()+1).padStart(2,'0'), d=String(v.getDate()).padStart(2,'0');
     return `${y}-${m}-${d}`;
   }
   if(typeof v === 'number'){
@@ -1635,53 +1636,74 @@ function tampilkanUnduhan(jenis, daftar){
   showToast(`${daftar.length} berkas bernomor tersimpan di daftar Berkas Bernomor ↓`);
 }
 
-/* ============ CEK TUMPANG TINDIH ============ */
-const MAKS_KUNCI_CEK=4000;
-function kunciBarisBenef(parsed){
-  const h=(parsed.raw&&parsed.raw.headers)||[];
-  const norm=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
-  const cari=nm=>h.findIndex(x=>norm(x)===norm(nm));
-  const iNama=cari('Nama Benef'),iDesa=cari('Desa/Kelurahan'),
-        iKeg=cari('Kegiatan terkait Benef'),iTgl=cari('Tanggal Kegiatan');
-  return ((parsed.raw&&parsed.raw.rows)||[]).map(r=>{
-    const tgl=iTgl>-1?String(r[iTgl]||'').slice(0,10):'';
-    return norm(iNama>-1?r[iNama]:'')+'|'+norm(iDesa>-1?r[iDesa]:'')+'|'+norm(iKeg>-1?r[iKeg]:'')+'|'+tgl;
-  });
-}
-function kunciBarisPjum(parsed){
-  const norm=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
-  return ((parsed.raw&&parsed.raw.items)||[]).map(it=>
-    norm(it.keterangan)+'||'+norm(it.kegiatan)+'|'+String(it.tanggal||'').slice(0,10));
-}
-function kunciBaris(jenis,parsed){ return jenis==='Benef'?kunciBarisBenef(parsed):kunciBarisPjum(parsed); }
-function contohKunci(arr){
-  if(arr.length<=MAKS_KUNCI_CEK) return {kunci:arr,contoh:false};
-  const step=arr.length/MAKS_KUNCI_CEK; const out=[];
-  for(let i=0;i<MAKS_KUNCI_CEK;i++) out.push(arr[Math.floor(i*step)]);
-  return {kunci:out,contoh:true};
+/* ============ CEK DUPLIKAT ============ */
+/* Baris yang sama persis dengan data di Google Sheet tidak boleh masuk lagi (PJUM dan Benef). Server menentukan; di sini hanya mengirim dan menampilkan hasilnya. */
+function parsedUntukCek(jenis,parsed){
+  if(jenis==='Benef'){
+    const h=(parsed.raw&&parsed.raw.headers)||[];
+    const norm=function(s){return String(s||'').replace(/\s+/g,' ').trim().toLowerCase();};
+    const nama=['Nama Benef','Desa/Kelurahan','Kegiatan terkait Benef','Tanggal Kegiatan'];
+    const idx=nama.map(function(n){return h.findIndex(function(x){return norm(x)===norm(n);});});
+    const rows=((parsed.raw&&parsed.raw.rows)||[]).map(function(r){return idx.map(function(i){return i>-1?r[i]:'';});});
+    return {headers:nama,rows:rows};
+  }
+  return {items:((parsed.raw&&parsed.raw.items)||[]).map(function(it){
+    return {proyek:it.proyek||'',tanggal:it.tanggal||'',keterangan:it.keterangan||'',jumlah:it.jumlah||0};})};
 }
 
-async function cekTumpangTindih(jenis,parsed){
+async function cekDuplikat(jenis,parsed,idLaporan){
   try{
-    const semua=kunciBaris(jenis,parsed);
-    if(!semua.length) return null;
-    const {kunci,contoh}=contohKunci(semua);
     const res=await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},redirect:'follow',
-      body:JSON.stringify({action:'cekTumpangTindih',jenis,kunci})});
+      body:JSON.stringify({action:'cekDuplikat',jenis:jenis,idLaporan:idLaporan||'',parsed:parsedUntukCek(jenis,parsed)})});
     const j=await res.json();
-    if(!j||typeof j.sudahAda!=='number') return null;
-    return {...j,contoh,totalBaris:semua.length};
+    if(!j||typeof j.nPersis!=='number') return null;
+    return j;
   }catch(e){return null;}
 }
 
-function konfirmasiTumpangTindih(fileName,t){
-  if(!t||t.sudahAda===0) return true;
-  const persen=Math.round(t.sudahAda/t.dicek*100);
-  const asal=(t.laporan||[]).map(x=>`  • ${x.id} — ${x.baris} baris`).join('\n');
-  const catatan=t.contoh?`(dihitung dari ${t.dicek} baris contoh dari total ${t.totalBaris})`:'';
-  return confirm(`DATA INI SEBAGIAN SUDAH ADA DI SISTEM\n\nBerkas: ${fileName}\n\n`+
-    `${t.sudahAda} dari ${t.dicek} baris (${persen}%) sudah tercatat.\n${catatan}\n\n`+
-    `Berasal dari:\n${asal}\n\nTetap unggah sebagai laporan baru?`);
+function buangBarisDuplikat(jenis,parsed,idx){
+  const buang=new Set(idx);
+  if(jenis==='Benef') parsed.raw.rows=parsed.raw.rows.filter(function(r,i){return !buang.has(i);});
+  else parsed.raw.items=parsed.raw.items.filter(function(r,i){return !buang.has(i);});
+}
+
+function daftarContoh(arr,total){
+  const a=arr||[];
+  return a.map(function(x){return '  • '+x;}).join('\n')+(total>a.length?'\n  … dan '+(total-a.length)+' baris lainnya':'');
+}
+
+/* Hasil: 'lanjut' | 'ditolak' (seluruh berkas tidak diunggah) | 'dibatalkan' (staf memilih batal) */
+function tanganiDuplikat(jenis,it,d){
+  const nama=it.fileName;
+  const persen=d.jml?Math.round(d.nPersis/d.jml*100):0;
+  const asal=(d.laporan||[]).map(function(x){return '  • '+x.id+' — '+x.baris+' baris';}).join('\n');
+  if(d.blokir){
+    alert('TIDAK DIUNGGAH — DATA SUDAH ADA DI GOOGLE SHEET\n\nBerkas: '+nama+'\n\n'+
+      d.nPersis+' dari '+d.jml+' baris ('+persen+'%) sama persis dengan data yang sudah tercatat.'+
+      (d.identik?'\nBerkas ini identik dengan laporan yang pernah diunggah.':'')+
+      '\n\nBerasal dari laporan:\n'+asal+
+      '\n\nContoh baris yang sudah ada:\n'+daftarContoh(d.contoh,d.nPersis)+
+      '\n\nYang perlu dilakukan:\n'+
+      '• Jika ini koreksi laporan lama, unggah ulang memakai berkas bernomor dari sistem (nama berkasnya memuat ID laporan).\n'+
+      '• Jika berkas ini berisi data baru, hapus dulu baris yang sudah pernah diunggah, lalu unggah lagi.\n'+
+      '• Jika yakin ini bukan duplikat, hubungi admin.');
+    return 'ditolak';
+  }
+  if(d.nPersis>0){
+    const ok=confirm('SEBAGIAN DATA SUDAH ADA DI GOOGLE SHEET\n\nBerkas: '+nama+'\n\n'+
+      d.nPersis+' dari '+d.jml+' baris sama persis dengan data yang sudah tercatat, sehingga TIDAK akan diunggah lagi:\n'+
+      daftarContoh(d.contoh,d.nPersis)+
+      '\n\n'+(d.jml-d.nPersis)+' baris lainnya akan diunggah sebagai data baru.\n\nLanjutkan?');
+    if(!ok) return 'dibatalkan';
+    buangBarisDuplikat(jenis,it.parsed,d.idxPersis||[]);
+  }
+  if(d.waspada){
+    const ok2=confirm('PERHATIAN — TRANSAKSI MIRIP SUDAH ADA\n\nBerkas: '+nama+'\n\n'+
+      d.nMirip+' dari '+d.jml+' baris punya tanggal, jumlah, dan proyek yang sama dengan data yang sudah tercatat, tetapi uraiannya berbeda. Bisa jadi transaksi yang sama ditulis ulang di berkas ini.\n\nContoh:\n'+
+      daftarContoh(d.contohMirip,d.nMirip)+'\n\nTetap unggah?');
+    if(!ok2) return 'dibatalkan';
+  }
+  return 'lanjut';
 }
 
 async function cekLaporanKeServer(jenis,idFile){
@@ -1881,7 +1903,7 @@ function setUploadRing(p){
 /* ============ KIRIM KE GAS ============ */
 const CHUNK_ROWS=3000;
 
-async function kirimKeGAS(jenis,parsed,fileName,b64,onProgress,idLaporan){
+async function kirimKeGAS(jenis,parsed,fileName,b64,onProgress,idLaporan,sudahCek){
   let driveStatus='gagal', gsheetStatus='gagal';
   try{
     const resDrive=await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},redirect:'follow',
@@ -1905,7 +1927,7 @@ async function kirimKeGAS(jenis,parsed,fileName,b64,onProgress,idLaporan){
       try{
         const res=await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},redirect:'follow',
           body:JSON.stringify({action:'upload'+jenis,staf:CURRENT_STAF,fileName,driveStatus,
-                               parsed:rawToSend,idLaporan:idLaporan||''})});
+                               parsed:rawToSend,idLaporan:idLaporan||'',sudahCek:!!sudahCek})});
         rawText=await res.text();
         const json=JSON.parse(rawText);
         gsheetStatus=json.gsheet||'gagal';
@@ -1921,7 +1943,7 @@ async function kirimKeGAS(jenis,parsed,fileName,b64,onProgress,idLaporan){
           const res=await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},redirect:'follow',
             body:JSON.stringify({action:'uploadBenefChunk',staf:CURRENT_STAF,fileName,driveStatus,
                                  isFirst:i===0,totalChunks:numChunks,chunkIndex:i,totalRows:total,
-                                 idLaporan:idLaporan||'',parsed:{headers:rawToSend.headers,rows:chunkRows}})});
+                                 idLaporan:idLaporan||'',sudahCek:!!sudahCek,parsed:{headers:rawToSend.headers,rows:chunkRows}})});
           const json=await res.json();
           if(json.gsheet!=='ok'){allOk=false;break;}
         }catch(e){allOk=false;break;}
@@ -1996,6 +2018,7 @@ async function kirimBatch(jenis){
     const idFile=idDariNamaFileClient(it.fileName);
     const cek=await cekLaporanKeServer(jenis,idFile);
     let idLaporan=idFile;
+    let sudahCek=false;
 
     if(cek){
       if(cek.mode==='terblokir'){
@@ -2012,14 +2035,23 @@ async function kirimBatch(jenis){
         idLaporan=cek.id;
       } else {
         idLaporan=cek.id||'';
-        const tt=await cekTumpangTindih(jenis,it.parsed);
-        if(tt&&tt.sudahAda>0){
-          modal.classList.remove('show');
-          const ok=konfirmasiTumpangTindih(it.fileName,tt);
-          modal.classList.add('show');
-          if(!ok){dilewati.push(it.fileName);setProgress(filePct1,it.fileName,`File ${i+1} / ${valid.length}`,'Dilewati');continue;}
-        }
       }
+      setProgress(filePct0,it.fileName,'File '+(i+1)+' / '+valid.length,'Memeriksa duplikat data...');
+      const dup=await cekDuplikat(jenis,it.parsed,idLaporan);
+      if(!dup){
+        gagalCek.push(it.fileName);
+        setProgress(filePct1,it.fileName,'File '+(i+1)+' / '+valid.length,'Gagal: pemeriksaan duplikat tidak berhasil');
+        continue;
+      }
+      modal.classList.remove('show');
+      const putusan=tanganiDuplikat(jenis,it,dup);
+      modal.classList.add('show');
+      if(putusan!=='lanjut'){
+        dilewati.push(it.fileName);
+        setProgress(filePct1,it.fileName,'File '+(i+1)+' / '+valid.length,putusan==='ditolak'?'Ditolak: data sudah ada':'Dilewati');
+        continue;
+      }
+      sudahCek=true;
     } else {
       gagalCek.push(it.fileName);
       setProgress(filePct1,it.fileName,`File ${i+1} / ${valid.length}`,'Gagal: server tidak merespons');
@@ -2032,7 +2064,7 @@ async function kirimBatch(jenis){
     await kirimKeGAS(jenis,it.parsed,it.fileName,it.b64,(chunkPct,chunkIdx,numChunks)=>{
       const overall=filePct0+(chunkPct/100)*(filePct1-filePct0);
       setProgress(overall,it.fileName,`File ${i+1} / ${valid.length}`,`Chunk ${chunkIdx}/${numChunks} · ${chunkPct}%`);
-    },idLaporan);
+    },idLaporan,sudahCek);
 
     if(kirimKeGAS._lastDriveName){
       bernomor.push({nama:kirimKeGAS._lastDriveName,b64:it.b64});
