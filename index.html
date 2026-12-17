@@ -1648,7 +1648,7 @@ function parsedUntukCek(jenis,parsed){
     return {headers:nama,rows:rows};
   }
   return {items:((parsed.raw&&parsed.raw.items)||[]).map(function(it){
-    return {proyek:it.proyek||'',tanggal:it.tanggal||'',keterangan:it.keterangan||'',jumlah:it.jumlah||0};})};
+    return {proyek:it.proyek||'',tanggal:it.tanggal||'',keterangan:it.keterangan||'',kegiatan:it.kegiatan||'',staf:it.staf||'',jumlah:it.jumlah||0};})};
 }
 
 async function cekDuplikat(jenis,parsed,idLaporan){
