@@ -443,6 +443,27 @@
   .tolak-alasan{font-size:12.5px;color:#2b3640;white-space:pre-wrap;line-height:1.5;word-break:break-word;}
   .tolak-foot{padding:12px 20px 16px;text-align:right;border-top:1px solid #eee;}
   .tolak-btn{background:var(--orange);color:#fff;border:0;border-radius:8px;padding:9px 22px;font-weight:700;cursor:pointer;font-size:13px;}
+
+  .main-tabs{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0 18px;border-bottom:1px solid var(--line);}
+  .mt-tab{border:none;background:none;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600;color:var(--muted);padding:10px 14px;border-bottom:3px solid transparent;margin-bottom:-1px;}
+  .mt-tab:hover{color:var(--navy-1);}
+  .mt-tab.active{color:var(--orange-deep);border-bottom-color:var(--orange);}
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block;}
+  #berkasToggle .chevron,#riwayatToggle .chevron{display:none;}
+  .tab-panel > .section-title:first-child{margin-top:0;}
+  .info-p{font-size:12.5px;color:var(--muted);margin:-4px 0 14px;}
+  .tpl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;}
+  .tpl-card,.pd-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;}
+  .tpl-card h3,.pd-card h3{margin:0 0 4px;font-size:14px;color:var(--navy-1);}
+  .tpl-card p{font-size:12px;color:var(--muted);margin:0 0 10px;}
+  .tpl-card h4{margin:14px 0 4px;font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--orange-deep);}
+  .tpl-card ul,.pd-card ul,.pd-card ol{margin:4px 0 0;padding-left:18px;font-size:12.5px;line-height:1.55;color:#2b3640;}
+  .tpl-card li,.pd-card li{margin-bottom:3px;}
+  .tpl-dl{display:inline-block;background:var(--orange);color:#fff;text-decoration:none;font-weight:700;font-size:12.5px;padding:9px 16px;border-radius:8px;}
+  .tpl-note{margin-top:16px;padding:12px 14px;border-radius:10px;background:var(--orange-pale);color:var(--navy-1);font-size:12.5px;line-height:1.5;}
+  .pd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;}
+  .pd-warn{margin:10px 0 0;font-size:12px;color:#a1261c;}
 </style>
 </head>
 <body>
@@ -620,8 +641,6 @@
   </header>
 
   <div class="body-pad">
-    <div class="section-title"><span class="si"><svg class="ic" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span> Status Laporan</div>
-    <div class="kpi-row" id="kpiStatus"></div>
 
     <div class="section-title"><span class="si"><svg class="ic" viewBox="0 0 24 24"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg></span> Upload PJUM dan data Benef</div>
     <div class="upload-grid">
@@ -664,7 +683,19 @@
 
     <div class="pasangan-info" id="pasanganInfo" style="margin:12px 0 18px;"></div>
 
-    <div class="section-title toggleable" id="berkasToggle"><span class="si"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span> Berkas Bernomor <span style="font-size:9px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted-2);margin-left:4px;">— unduh ulang jika perlu koreksi</span><span class="chevron"><svg class="ic" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span></div>
+    <div class="main-tabs" id="mainTabs" role="tablist">
+      <button type="button" class="mt-tab active" data-tab="status" role="tab">Status Laporan</button>
+      <button type="button" class="mt-tab" data-tab="berkas" role="tab">Berkas Bernomor</button>
+      <button type="button" class="mt-tab" data-tab="riwayat" role="tab">Riwayat Laporan Terkirim</button>
+      <button type="button" class="mt-tab" data-tab="template" role="tab">Template</button>
+      <button type="button" class="mt-tab" data-tab="panduan" role="tab">Panduan</button>
+    </div>
+    <div class="tab-panel active" id="tp-status">
+    <div class="section-title"><span class="si"><svg class="ic" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span> Status Laporan</div>
+    <div class="kpi-row" id="kpiStatus"></div>
+    </div>
+    <div class="tab-panel" id="tp-berkas">
+    <div class="section-title" id="berkasToggle"><span class="si"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span> Berkas Bernomor <span style="font-size:9px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted-2);margin-left:4px;">— unduh ulang jika perlu koreksi</span><span class="chevron"><svg class="ic" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span></div>
     <div class="berkas-grid" id="berkasGrid">
       <div class="berkas-card pjum">
         <div class="berkas-head">
@@ -682,7 +713,9 @@
       </div>
     </div>
 
-    <div class="section-title toggleable" id="riwayatToggle"><span class="si"><svg class="ic" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span> Riwayat Laporan Terkirim<span class="chevron"><svg class="ic" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span></div>
+    </div>
+    <div class="tab-panel" id="tp-riwayat">
+    <div class="section-title" id="riwayatToggle"><span class="si"><svg class="ic" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span> Riwayat Laporan Terkirim<span class="chevron"><svg class="ic" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span></div>
     <div id="syncBadge" style="font-size:10.5px; color:var(--muted); margin:-6px 0 10px 2px; display:flex; align-items:center; gap:5px;">Menyinkronkan data…</div>
     <div class="riwayat-bar" id="riwayatBar">
       <div class="rw-tabs" role="tablist">
@@ -701,6 +734,106 @@
         <div class="riwayat-head">Riwayat Upload Benef</div>
         <table><thead><tr><th>Kegiatan</th><th>Tanggal</th><th>Data</th><th>Arsip</th></tr></thead>
         <tbody id="logBenefBody"></tbody></table>
+      </div>
+    </div>
+
+    </div>
+    <div class="tab-panel" id="tp-template">
+      <div class="section-title"><span class="si"><svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span> Template resmi</div>
+      <p class="info-p">Gunakan hanya template di bawah. Berkas dari template lama atau yang kolomnya diubah akan ditolak sistem.</p>
+      <div class="tpl-grid">
+        <div class="tpl-card pjum">
+          <h3>Template PJUM</h3>
+          <p>Laporan pertanggungjawaban uang muka. Sheet <b>Laporan</b>.</p>
+          <a class="tpl-dl" data-file="Nama_Staf__PJUM_Nama_Kegiatan_Bulan_Tahun.xlsx" href="templates/Nama_Staf__PJUM_Nama_Kegiatan_Bulan_Tahun.xlsx" download>Unduh template PJUM</a>
+          <h4>Wajib diisi</h4>
+          <ul>
+            <li><b>Biaya RAB</b> (angka lebih dari 0). Tanpa ini PJUM ditolak.</li>
+            <li>Di setiap baris: <b>Proyek, Staf, Tgl, Kode, Kegiatan, Komponen Kegiatan, Item Pengeluaran, Jumlah</b>.</li>
+            <li><b>Proyek</b> dan <b>Staf</b> dipilih dari dropdown. Nama di luar daftar resmi ditolak. Staf adalah yang membuat laporan.</li>
+            <li><b>Komponen Kegiatan</b> dipilih dari dropdown (21 pilihan). Isian di luar pilihan ditolak.</li>
+            <li><b>Jumlah</b> berupa angka lebih dari 0.</li>
+          </ul>
+          <h4>Jangan diubah</h4>
+          <ul>
+            <li>Nama sheet <b>Laporan</b> dan judul kolom (jangan tambah, hapus, atau pindah kolom).</li>
+            <li>Baris <b>Jumlah</b> dan <b>Saldo</b> (terisi otomatis dengan rumus).</li>
+            <li>Sheet tersembunyi (daftar staf, program, dan komponen).</li>
+          </ul>
+        </div>
+        <div class="tpl-card benef">
+          <h3>Template Benef</h3>
+          <p>Daftar penerima manfaat. Sheet <b>Benef_List</b>, tersedia sampai 1000 baris.</p>
+          <a class="tpl-dl" data-file="Nama_Staf__Benef_Nama_Kegiatan_Bulan_Tahun.xlsx" href="templates/Nama_Staf__Benef_Nama_Kegiatan_Bulan_Tahun.xlsx" download>Unduh template Benef</a>
+          <h4>Wajib diisi</h4>
+          <ul>
+            <li>Nama Benef, Jenis Kelamin, Kategori Usia, Disabiltas, Kategori Benef.</li>
+            <li>Desa/Kelurahan (dropdown), Benefit yang Diperoleh, Kegiatan terkait Benef.</li>
+            <li>Kode kegiatan, Tanggal Kegiatan, Program Pendukung, Nama Staf.</li>
+          </ul>
+          <h4>Terisi otomatis dan terkunci</h4>
+          <ul>
+            <li><b>Kecamatan, Kabupaten, Paroki</b> (kolom oranye) terisi sendiri setelah Desa/Kelurahan dipilih. Tidak bisa diketik.</li>
+            <li>Desa di luar daftar ditolak. Untuk desa bernama sama, pilih yang bertanda kecamatan atau paroki.</li>
+          </ul>
+          <h4>Aturan tanggal</h4>
+          <ul>
+            <li>Tanggal Kegiatan tidak boleh di bulan atau tahun yang belum terjadi. Contoh: bulan Maret saat masih Februari, atau tahun depan. Berkas langsung ditolak.</li>
+          </ul>
+          <h4>Jangan diubah</h4>
+          <ul>
+            <li>Nama sheet <b>Benef_List</b> dan judul kolom di baris pertama.</li>
+            <li>Sheet tersembunyi (<b>Kategories</b>).</li>
+          </ul>
+        </div>
+      </div>
+      <div class="tpl-note">
+        <b>Berlaku untuk PJUM dan Benef:</b> Kode kegiatan wajib diisi. Nama staf dan program harus sesuai daftar resmi. Berkas yang ditolak tidak diunggah, dan alasannya ditampilkan pada jendela rincian.
+      </div>
+    </div>
+    <div class="tab-panel" id="tp-panduan">
+      <div class="section-title"><span class="si"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12" y2="17"/></svg></span> Panduan penggunaan</div>
+      <div class="pd-grid">
+        <div class="pd-card"><h3>1. Menyiapkan berkas</h3>
+          <ol>
+            <li>Buka tab <b>Template</b>, unduh template PJUM dan/atau Benef terbaru.</li>
+            <li>Isi sesuai aturan di tab Template. Pilih isian dari dropdown, jangan diketik bebas.</li>
+            <li>Simpan sebagai <b>.xlsx</b>. Sebaiknya ganti nama file mengikuti pola nama template (Nama_Staf__PJUM_Nama_Kegiatan_Bulan_Tahun).</li>
+          </ol>
+        </div>
+        <div class="pd-card"><h3>2. Mengunggah berkas</h3>
+          <ol>
+            <li>Di bagian Upload, klik <b>Pilih File</b> atau seret berkas ke kartu PJUM atau Benef. Boleh banyak berkas sekaligus.</li>
+            <li>Sistem memeriksa isi berkas. Tanda <b>✓</b> berarti lolos. Tanda <b>✗</b> berarti ditolak, dan jendela rincian menjelaskan alasannya beserta nomor baris Excel yang perlu diperbaiki.</li>
+            <li>Perbaiki berkas di Excel, lalu pilih ulang. Klik <b>✕</b> pada daftar untuk membuang berkas dari antrean.</li>
+            <li>Klik <b>Kirim PJUM</b> atau <b>Kirim Benef</b>. Tunggu sampai progres selesai.</li>
+          </ol>
+        </div>
+        <div class="pd-card"><h3>3. Setelah terkirim</h3>
+          <ul>
+            <li><b>Status Laporan</b>: ringkasan laporan yang sudah masuk.</li>
+            <li><b>Berkas Bernomor</b>: berkas yang diberi nomor laporan oleh sistem. Unduh dari sini jika perlu koreksi.</li>
+            <li><b>Riwayat Laporan Terkirim</b>: daftar semua unggahan, bisa dicari berdasarkan kegiatan.</li>
+          </ul>
+        </div>
+        <div class="pd-card"><h3>4. Mengoreksi laporan</h3>
+          <ol>
+            <li>Unduh berkas bernomor dari tab <b>Berkas Bernomor</b>.</li>
+            <li>Edit di Excel. Jangan mengubah nama berkas, karena nama itu memuat nomor laporan.</li>
+            <li>Unggah ulang. Sistem menggantikan data lama, dan berkas lama dipindahkan ke arsip revisi.</li>
+          </ol>
+          <p class="pd-warn">Laporan milik staf lain tidak bisa diganti. Sistem akan menolak dengan keterangan TIDAK DIIZINKAN.</p>
+        </div>
+        <div class="pd-card"><h3>5. Penyebab berkas ditolak</h3>
+          <ul>
+            <li>Template lama, atau kolom dan sheet diubah.</li>
+            <li>Kolom wajib kosong, termasuk Kode kegiatan dan (di PJUM) Biaya RAB.</li>
+            <li>Nama staf atau program di luar daftar resmi.</li>
+            <li>PJUM: Komponen Kegiatan di luar pilihan, atau Jumlah bukan angka.</li>
+            <li>Benef: Desa di luar daftar, atau Tanggal Kegiatan di bulan atau tahun yang belum terjadi.</li>
+            <li>Data sama persis sudah ada di Google Sheet (duplikat).</li>
+          </ul>
+        </div>
       </div>
     </div>
   </div>
@@ -1910,7 +2043,7 @@ function tampilkanUnduhan(jenis, daftar){
      tidak perlu render dl-box lagi — section berkas bernomor sudah menangani. */
   if(!daftar||daftar.length===0) return;
   /* Beri feedback toast singkat */
-  showToast(`${daftar.length} berkas bernomor tersimpan di daftar Berkas Bernomor ↓`);
+  showToast(`${daftar.length} berkas bernomor tersimpan, lihat di tab Berkas Bernomor`);
 }
 
 /* ============ CEK DUPLIKAT ============ */
@@ -2475,10 +2608,6 @@ document.getElementById('btnKirimPjum').addEventListener('click',()=>kirimBatch(
 document.getElementById('btnKirimBenef').addEventListener('click',()=>kirimBatch('Benef'));
 
 /* ============ COLLAPSE BERKAS BERNOMOR & RIWAYAT ============ */
-document.getElementById('berkasToggle').addEventListener('click',()=>{
-  document.getElementById('berkasToggle').classList.toggle('collapsed');
-  document.getElementById('berkasGrid').classList.toggle('collapsed');
-});
 document.getElementById('hapusBerkasPJUM').addEventListener('click',e=>{
   e.stopPropagation(); hapusSemuaBerkas('PJUM');
 });
@@ -2486,10 +2615,27 @@ document.getElementById('hapusBerkasBenef').addEventListener('click',e=>{
   e.stopPropagation(); hapusSemuaBerkas('Benef');
 });
 
-document.getElementById('riwayatToggle').addEventListener('click',()=>{
-  document.getElementById('riwayatToggle').classList.toggle('collapsed');
-  document.getElementById('riwayatGrid').classList.toggle('collapsed');
-});
+/* ============ TAB UTAMA ============ */
+(function(){
+  var bar=document.getElementById('mainTabs'); if(!bar) return;
+  function buka(nama){
+    bar.querySelectorAll('.mt-tab').forEach(function(b){b.classList.toggle('active',b.dataset.tab===nama);});
+    document.querySelectorAll('.tab-panel').forEach(function(p){p.classList.toggle('active',p.id==='tp-'+nama);});
+    try{sessionStorage.setItem('tabAktif',nama);}catch(e){}
+  }
+  bar.addEventListener('click',function(e){var b=e.target.closest('.mt-tab'); if(b) buka(b.dataset.tab);});
+  document.querySelectorAll('.tpl-dl').forEach(function(a){
+    a.addEventListener('click',function(e){
+      e.preventDefault();
+      fetch(a.getAttribute('href'),{method:'HEAD',cache:'no-store'}).then(function(r){
+        if(!r.ok) throw new Error('x');
+        var l=document.createElement('a'); l.href=a.getAttribute('href'); l.download=a.dataset.file;
+        document.body.appendChild(l); l.click(); l.remove();
+      }).catch(function(){showToast('Template belum tersedia di server. Hubungi admin.');});
+    });
+  });
+  window.bukaTabUtama=buka;
+})();
 
 /* ============ TAB & PENCARIAN RIWAYAT ============ */
 (function(){
