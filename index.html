@@ -430,6 +430,19 @@
 @keyframes mwave{from{transform:rotate(-16deg);}to{transform:rotate(24deg);}}
 @keyframes mblink{0%,94%,100%{transform:scaleY(1);}97%{transform:scaleY(.1);}}
 @media (prefers-reduced-motion:reduce){.welcome-title .wl,.mascot-float,.mascot-shadow,.mascot-wave,.mascot-eye{animation:none;} .wl-bar span{transition:none;}}
+
+  .tolak-ov{position:fixed;inset:0;z-index:100000;background:rgba(10,20,30,.55);display:flex;align-items:center;justify-content:center;padding:16px;}
+  .tolak-box{background:#fff;border-radius:14px;max-width:560px;width:100%;max-height:86vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden;}
+  .tolak-head{display:flex;gap:12px;align-items:flex-start;padding:18px 20px 12px;border-bottom:1px solid #eee;}
+  .tolak-ic{flex:none;width:30px;height:30px;border-radius:50%;background:#d93025;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;}
+  .tolak-ttl{font-size:15px;font-weight:700;color:#1d2a35;line-height:1.3;}
+  .tolak-sub{font-size:12px;color:#5f6b76;margin-top:3px;}
+  .tolak-body{padding:12px 20px;overflow:auto;display:flex;flex-direction:column;gap:10px;}
+  .tolak-item{border:1px solid #f3c7c3;background:#fff6f5;border-radius:10px;padding:10px 12px;}
+  .tolak-file{font-size:12px;font-weight:700;color:#a1261c;word-break:break-all;margin-bottom:5px;}
+  .tolak-alasan{font-size:12.5px;color:#2b3640;white-space:pre-wrap;line-height:1.5;word-break:break-word;}
+  .tolak-foot{padding:12px 20px 16px;text-align:right;border-top:1px solid #eee;}
+  .tolak-btn{background:var(--orange);color:#fff;border:0;border-radius:8px;padding:9px 22px;font-weight:700;cursor:pointer;font-size:13px;}
 </style>
 </head>
 <body>
@@ -1461,7 +1474,12 @@ const ALIASES={
   no:['no','no.','nomor','number'],kegiatan:['kegiatan','nama kegiatan','activity'],
   item:['item pengeluaran','item','keterangan','deskripsi','uraian'],
   jumlah:['jumlah','amount','cost','total','nilai'],
+  komponen:['komponen kegiatan','komponen'],
 };
+
+const KOMPONEN_RESMI=["Gaji & Honor Staf","Pemondokan Staf","Transport & Komunikasi Staf","Utilitas & Kontribusi Kantor","Administrasi, Legal & Overhead","Narasumber/Fasilitator (honor & perjalanan)","Insentif Kader/Relawan/Enumerator","Jasa Pendukung","Transport Peserta","Transport Tim Kegiatan","Operasional Kendaraan","Akomodasi & Perdiem","Konsumsi","Sewa Tempat/Alat","Bahan & Perlengkapan Kegiatan","ATK","Dokumentasi, Cetak & Publikasi","Komunikasi Kegiatan","Layanan Kesehatan & Terapi","Bantuan untuk Penerima Manfaat","Paket Kegiatan (tanpa rincian)"];
+function normKomp(s){return String(s||'').replace(/[\u00A0\u200B\t]+/g,' ').replace(/\s+/g,' ').trim().toLowerCase();}
+function ringkasBaris(a){const u=[...new Set(a)];return u.length>20?u.slice(0,20).join(', ')+' dan '+(u.length-20)+' baris lain':u.join(', ');}
 
 function parsePJUMFile(wb){
   const ws=wb.Sheets['Laporan'];
@@ -1488,48 +1506,75 @@ function parsePJUMFile(wb){
   if(headerRow===-1) return {error:'Baris header tidak ditemukan. Pastikan ada kolom "Item Pengeluaran" dan "Jumlah".'};
   if(!('item' in COL)) return {error:'Kolom "Item Pengeluaran" tidak ditemukan.'};
   if(!('jumlah' in COL)) return {error:'Kolom "Jumlah" tidak ditemukan.'};
-
+  const enc=(r,c)=>XLSX.utils.encode_cell({r,c});
+  const hilangKol=[['proyek','Proyek'],['staf','Staf'],['tanggal','Tgl'],['kode','Kode'],['kegiatan','Kegiatan'],['komponen','Komponen Kegiatan']].filter(x=>!(x[0] in COL)).map(x=>x[1]);
+  if(hilangKol.length) return {error:'• Kolom tidak ada di sheet Laporan: '+hilangKol.join(', ')+'.\n• Kemungkinan memakai template lama. Unduh template PJUM terbaru di tab Template, lalu pindahkan isinya.'};
+  let rabAda=false,rab=0;
+  for(let r=range.s.r;r<headerRow&&!rabAda;r++){
+    for(let c=range.s.c;c<=range.e.c;c++){
+      const tx=String(cellVal(ws,enc(r,c))||'').trim().toLowerCase();
+      if(/^biaya\s*rab/.test(tx)){
+        rabAda=true;
+        for(let c2=c+1;c2<=Math.min(range.e.c,c+4);c2++){
+          const v=cellVal(ws,enc(r,c2));
+          if(v!==null&&v!==undefined&&String(v).trim()!==''){rab=parseJumlah(v);break;}
+        }
+        break;
+      }
+    }
+  }
+  const adaIsi=v=>v!==null&&v!==undefined&&String(v).trim()!=='';
   const items=[];
   for(let r=headerRow+1;r<=range.e.r;r++){
-    const ket=String(cellVal(ws,XLSX.utils.encode_cell({r,c:COL.item}))||'').trim();
+    const sv=k=>(k in COL)?String(cellVal(ws,enc(r,COL[k]))??'').trim():'';
+    const ket=sv('item');
     if(ket&&['jumlah','saldo','total'].includes(ket.toLowerCase())) break;
-    if(!ket) continue;
+    const jumlahRaw=sv('jumlah');
+    const tglRaw=cellVal(ws,enc(r,COL.tanggal));
+    if(!ket&&!jumlahRaw&&!sv('kegiatan')&&!sv('komponen')&&!sv('kode')&&!adaIsi(tglRaw)) continue;
     items.push({
-      proyek:'proyek' in COL?String(cellVal(ws,XLSX.utils.encode_cell({r,c:COL.proyek}))||'').trim():'',
-      staf:'staf' in COL?String(cellVal(ws,XLSX.utils.encode_cell({r,c:COL.staf}))||'').trim():'',
-      tanggal:excelDateToStr('tanggal' in COL?cellVal(ws,XLSX.utils.encode_cell({r,c:COL.tanggal})):null),
-      kode:'kode' in COL?String(cellVal(ws,XLSX.utils.encode_cell({r,c:COL.kode}))||'').trim():'',
-      no:'no' in COL?String(cellVal(ws,XLSX.utils.encode_cell({r,c:COL.no}))||'').trim():'',
-      kegiatan:'kegiatan' in COL?String(cellVal(ws,XLSX.utils.encode_cell({r,c:COL.kegiatan}))||'').trim():'',
+      baris:r+1,
+      proyek:sv('proyek'),staf:sv('staf'),
+      tanggal:adaIsi(tglRaw)?excelDateToStr(tglRaw):'',
+      kode:sv('kode'),no:sv('no'),kegiatan:sv('kegiatan'),komponen:sv('komponen'),
       keterangan:ket,
-      jumlah:parseJumlah(cellVal(ws,XLSX.utils.encode_cell({r,c:COL.jumlah}))),
-      jumlahRaw:String(cellVal(ws,XLSX.utils.encode_cell({r,c:COL.jumlah}))??'').trim(),
+      jumlah:parseJumlah(cellVal(ws,enc(r,COL.jumlah))),jumlahRaw:jumlahRaw,
     });
   }
   if(items.length===0) return {error:'Tidak ada baris item di sheet Laporan.'};
 
-  const itemErrors=[];
-  items.forEach((it,i)=>{
-    const rowMissing=[];
-    if(!it.proyek) rowMissing.push('Proyek');
-    if(!it.staf) rowMissing.push('Staf');
-    if(!it.kegiatan) rowMissing.push('Kegiatan');
-    if(!it.jumlah||it.jumlah===0){
-      if(it.jumlahRaw) itemErrors.push(`Baris ${i+1}: nominal "${it.jumlahRaw}" tidak terbaca sebagai angka`);
-      else rowMissing.push('Jumlah');
+  const KOMP_OK=KOMPONEN_RESMI.reduce((m,k)=>{m[normKomp(k)]=k;return m;},{});
+  const per={},tambah=(kol,b)=>{(per[kol]=per[kol]||[]).push(b);};
+  const komBad=[];
+  items.forEach(it=>{
+    if(!it.proyek) tambah('Proyek',it.baris);
+    if(!it.staf) tambah('Staf',it.baris);
+    if(!it.tanggal) tambah('Tgl',it.baris);
+    if(!it.kode) tambah('Kode',it.baris);
+    if(!it.kegiatan) tambah('Kegiatan',it.baris);
+    if(!it.keterangan) tambah('Item Pengeluaran',it.baris);
+    if(!it.komponen) tambah('Komponen Kegiatan',it.baris);
+    else if(KOMP_OK[normKomp(it.komponen)]) it.komponen=KOMP_OK[normKomp(it.komponen)];
+    else komBad.push('baris '+it.baris+': "'+it.komponen+'"');
+    if(!it.jumlah||it.jumlah<=0){
+      if(it.jumlahRaw) komBad.push('__J__'+it.baris+': "'+it.jumlahRaw+'"');
+      else tambah('Jumlah',it.baris);
     }
-    if(rowMissing.length>0) itemErrors.push(`Baris ${i+1}: ${rowMissing.join(', ')} kosong`);
   });
-  if(itemErrors.length>0){
-    const tampil=itemErrors.slice(0,3).join(' | ')+(itemErrors.length>3?` ... +${itemErrors.length-3} baris lagi`:'');
-    return {error:tampil};
-  }
+  const lines=[];
+  if(!rabAda) lines.push('• Isian "Biaya RAB" tidak ditemukan di sheet Laporan. Gunakan template PJUM terbaru.');
+  else if(!(rab>0)) lines.push('• Biaya RAB wajib diisi dengan angka lebih dari 0 (di bawah kolom Jumlah, pada baris "Biaya RAB").');
+  Object.keys(per).forEach(k=>lines.push('• Kolom '+k+' kosong — baris Excel: '+ringkasBaris(per[k])));
+  const kb=komBad.filter(x=>x.indexOf('__J__')!==0),jb=komBad.filter(x=>x.indexOf('__J__')===0).map(x=>x.slice(5));
+  if(kb.length) lines.push('• Komponen Kegiatan tidak sesuai daftar (pilih dari dropdown) — '+kb.slice(0,10).join('; ')+(kb.length>10?' dan '+(kb.length-10)+' baris lain':''));
+  if(jb.length) lines.push('• Jumlah tidak terbaca sebagai angka positif — baris '+jb.slice(0,10).join('; ')+(jb.length>10?' dan '+(jb.length-10)+' baris lain':''));
+  if(lines.length) return {error:lines.join('\n')};
   const first=items[0];
   return {
     valid:true, kode:first.kode.toUpperCase(), kegiatan:first.kegiatan,
     proyek:first.proyek, staf:first.staf,
-    raw:{kegiatan:first.kegiatan, kode:first.kode.toUpperCase(), proyek:first.proyek, staf:first.staf,
-         items:items.map(({jumlahRaw,...it})=>it)}
+    raw:{kegiatan:first.kegiatan, kode:first.kode.toUpperCase(), proyek:first.proyek, staf:first.staf, rab:rab,
+         items:items.map(({jumlahRaw,baris,...it})=>it)}
   };
 }
 
@@ -1540,7 +1585,29 @@ const BENEF_REQUIRED_HEADERS=[
   'Jika benda, sebutkan','Kegiatan terkait Benef','Kode kegiatan (*lihat RAB)',
   'Nomor HP Benef','Tanggal Kegiatan','Program Pendukung','Lembaga Mitra','Nama Staf'
 ];
-const BENEF_ROW_REQUIRED=['Nama Benef','Program Pendukung','Nama Staf'];
+const BENEF_ROW_REQUIRED=['Nama Benef','Jenis Kelamin','Kategori Usia','Disabiltas','Kategori Benef','Desa/Kelurahan','Benefit yang Diperoleh','Kegiatan terkait Benef','Kode kegiatan (*lihat RAB)','Tanggal Kegiatan','Program Pendukung','Nama Staf'];
+const WILAYAH=[["Boleng","Manggarai Barat","Lando",["Batu Tiga","Beo Sepang","Golo Ketak","Golo Lujang","Golo Sepang","Mbuit","Sepang","Tanjung Boleng","Tanjung Pontianak"]],["Boleng","Manggarai Barat","Wangkung",["Golo Nobo","Pota Wangka"]],["Borong","Manggarai Timur","Tilir",["Balus Permai","Benteng Raja","Benteng Riwu","Compang Tenda","Golo Lalong","Ngampang Mas","Poco Ri'i","Waling"]],["Borong","Manggarai Timur","Jawang",["Bangka Kantar","Golo Kantar"]],["Borong","Manggarai Timur","Sok",["Compang Ndejing","Nanga Labang"]],["Borong","Manggarai Timur","Mbeling",["Golo Leda","Gurung Liwut"]],["Borong","Manggarai Timur","Borong",["Kota Ndora","Rana Loba","Satar Peot"]],["Borong","Manggarai Timur","Mok",["Rana Masak"]],["Cibal","Manggarai","Bea Mese",["Barang","Bea Mese","Golo","Lando","Langkas","Perak","Pinggang"]],["Cibal","Manggarai","Pagal",["Gapong","Golo Ncuang","Kentol","Nenu","Pagal","Rado","Welu","Wudi"]],["Cibal","Manggarai","Bea Nio",["Ladur","Riung"]],["Cibal Barat","Manggarai","Pagal",["Bangka Ara","Bere","Compang Cibal"]],["Cibal Barat","Manggarai","Bea Nio",["Golo Lanak","Golo Woi","Latung","Lenda","Timbu","Wae Codi","Wae Renca"]],["Congkar","Manggarai Timur","Lengko Ajang",["Buti","Golo Pari","Golo Wangkung","Golo Wangkung Barat","Golo Wangkung Utara","Lada Mese"]],["Congkar","Manggarai Timur","Watu Nggong",["Compang Congkar","Compang Lawi","Golo Ngawan","Kembang Mekar","Rana Mese","Satar Nawang","Wea"]],["Elar","Manggarai Timur","Colol",["Biting"]],["Elar","Manggarai Timur","Elar",["Compang Soba","Compang Teo","Golo Munde","Haju Ngendong","Kajuwangi","Lengko Namut","Tiwu Kondo"]],["Elar","Manggarai Timur","Lempang Paji",["Golo Lebo","Golo Lijun"]],["Elar","Manggarai Timur","Wukir",["Legur Lai"]],["Elar","Manggarai Timur","Mombok",["Rana Gapang","Rana Kulan","Wae Lokom"]],["Elar","Manggarai Timur","Pota",["Sisir"]],["Elar Selatan","Manggarai Timur","Mamba",["Benteng Pau","Golo Wuas","Paan Waru","Sipi","Teno Mese"]],["Elar Selatan","Manggarai Timur","Wukir",["Gising","Golo Linus","Langgasai","Mosi Ngaran","Nanga Meje","Nanga Pu'un","Sangan Kalo","Wae Rasan"]],["Elar Selatan","Manggarai Timur","Lempang Paji",["Lempang Paji"]],["Komodo","Manggarai Barat","Wae Sambi",["Batu Cermin"]],["Komodo","Manggarai Barat","Longgo",["Compang Longgo","Pantar"]],["Komodo","Manggarai Barat","Pacar",["Golo Bilas","Macang Tanggar","Watu Nggelek"]],["Komodo","Manggarai Barat","Sok Rutung",["Golo Mori","Golo Pongkor","Tiwu Nampar","Warloka"]],["Komodo","Manggarai Barat","Labuan Bajo",["Gorontalo","Komodo","Labuan Bajo","Papa Garang","Pasir Panjang","Pasir Putih","Seraya Maranu","Wae Kelambu"]],["Komodo","Manggarai Barat","Dalong",["Nggorang"]],["Kota Komba","Manggarai Timur","Kisol",["Bamo","Lembur","Pong Ruan","Ruan","Tanah Rata"]],["Kota Komba","Manggarai Timur","Wae Lengga",["Gunung Mute","Watu Nggene"]],["Kota Komba","Manggarai Timur","Wae Rana",["Komba","Rongga Koe"]],["Kota Komba","Manggarai Timur","Mok",["Mbengan","Rana Kolong"]],["Kota Komba","Manggarai Timur","",["Golo Meni"]],["Kota Komba Utara","Manggarai Timur","Mok",["Golo Ndele","Golo Tolang"]],["Kota Komba Utara","Manggarai Timur","Mukun",[["Golo Nderu (Kec. Kota Komba Utara)","Golo Nderu"],"Golomeni","Mokel","Rana Mbeling"]],["Kota Komba Utara","Manggarai Timur","Wae Lengga",["Gunung Baru"]],["Kota Komba Utara","Manggarai Timur","Mbata",["Mokel Morid","Paan Leleng","Rana Mbata","Watu Pari"]],["Kuwus","Manggarai Barat","Golo Welu",["Bangka Lewat","Coal","Lawi","Lewur","Nantal","Pangga","Sama"]],["Kuwus","Manggarai Barat","Ranggu",["Benteng Curu","Compang Suka","Golo Pua","Golo Ruu","Suka Kiong"]],["Kuwus Barat","Manggarai Barat","Wajur",["Compang Kules","Golo Lewe","Golo Riwu","Golo Wedong","Kolang","Sompang Kolang","Tengku","Tueng","Wajur"]],["Kuwus Barat","Manggarai Barat","Ranggu",["Ranggu"]],["Lamba Leda","Manggarai Timur","Benteng Jawa",["Compang Mekar","Compang Necak","Golo Nimbung","Golo Rentung","Golo Wontong","Lamba Keli","Tengku Lawar","Tengku Leda"]],["Lamba Leda","Manggarai Timur","Weleng",["Goreng Meni","Goreng Meni Utara"]],["Lamba Leda","Manggarai Timur","Dampek",["Haju Wangi"]],["Lamba Leda Selatan","Manggarai Timur","Lawir",["Bangka Kuleng","Pocong"]],["Lamba Leda Selatan","Manggarai Timur","Tanggar",["Bangka Leleng","Lenang","Lento"]],["Lamba Leda Selatan","Manggarai Timur","Mano",["Bangka Pau","Bea Waek","Compang Weluk","Compang Wesang","Golo Lobos","Golo Rengket","Gurung Turi","Mando Sawu","Nggalak Leleng","Poco Lia","Satar Tesem"]],["Lamba Leda Selatan","Manggarai Timur","Colol",["Compang Laho",["Golo Nderu (Kec. Lamba Leda Selatan)","Golo Nderu"]]],["Lamba Leda Selatan","Manggarai Timur","Bea Muring",["Deno",["Golo Ndari (Kec. Lamba Leda Selatan)","Golo Ndari"],"Golo Wune","Leong","Melo","Watu Lanur"]],["Lamba Leda Timur","Manggarai Timur","Lawir",["Arus","Bangka Arus","Benteng Rampas","Compang Raci","Golo Lero","Rengkam","Tango Molas","Watu Arus"]],["Lamba Leda Timur","Manggarai Timur","Lengko Ajang",["Benteng Wunis"]],["Lamba Leda Timur","Manggarai Timur","Colol",["Colol","Ngkiong Dora","Rende Nao","Ulu Wae","Urung Dora","Wangkar Weli","Wejang Mali"]],["Lamba Leda Timur","Manggarai Timur","Watu Nggong",["Compang Wunis"]],["Lamba Leda Timur","Manggarai Timur","Bea Muring",["Wejang Mawe"]],["Lamba Leda Utara","Manggarai Timur","Benteng Jawa",["Golo Lembur","Golo Paleng"]],["Lamba Leda Utara","Manggarai Timur","Dampek",["Golo Mangung","Liang Deruk","Satar Kampas","Satar Padut"]],["Lamba Leda Utara","Manggarai Timur","Weleng",["Golo Munga","Golo Munga Barat","Lencur","Nampar Tabang"]],["Lamba Leda Utara","Manggarai Timur","Reo",["Satar Punda","Satar Punda Barat"]],["Langke Rembong","Manggarai","Katedral",["Bangka Leda","Bangka Nekang","Bangka Watu","Pitak","Rowang","Waso","Watu"]],["Langke Rembong","Manggarai","Kumba",["Carep","Compang Carep","Laci Carep","Poco Mal","Satar Tacik","Tenda"]],["Langke Rembong","Manggarai","Redong",["Compang Tuke","Wali"]],["Langke Rembong","Manggarai","Golo Dukal",["Golo Dukal"]],["Langke Rembong","Manggarai","Karot",["Karot","Tadong"]],["Langke Rembong","Manggarai","Cewonikit",["Lawir","Pau"]],["Langke Rembong","Manggarai","Mbaumuku",["Mbaumuku"]],["Lelak","Manggarai","Ketang",["Bangka Dese","Bangka Lelak","Bangka Tonggur","Gelong","Ketang","Lentang","Nati","Ndiwar","Pong Umpu","Urang"]],["Lembor","Manggarai Barat","Wae Nakeng",["Daleng","Golo Ndeweng","Poco Rutang","Pondo","Tangge"]],["Lembor","Manggarai Barat","Rangga",["Liang Sola","Ngancar","Poco Dedeng","Pong Majok","Ponto Ara","Siru","Wae Bangka","Wae Kanta","Wae Mowol","Wae Wako"]],["Lembor Selatan","Manggarai Barat","Lengkong Cepang",["Benteng Dewa","Benteng Tado","Nanga Bere","Watu Rambung","Watu Tiri","Watu Waja"]],["Lembor Selatan","Manggarai Barat","Reweng",["Kakor","Lalong","Lendong","Modo","Munting","Surunumbeng","Wae Mose"]],["Lembor Selatan","Manggarai Barat","Wae Nakeng",["Nanga Lili","Repi"]],["Macang Pacar","Manggarai Barat","Bari",["Bari","Mbakung","Nanga Kantor","Nanga Kantor Barat","Nggilat","Raba","Rokap","Sarae Naru"]],["Macang Pacar","Manggarai Barat","Pateng",["Lewat","Rego","Watu Baru","Watu Manggar","Wontong"]],["Mbeliling","Manggarai Barat","Dalong",["Compang Liang Ndara","Liang Ndara","Tondong Belang"]],["Mbeliling","Manggarai Barat","Rekas",["Cunca Lolos","Golo Desat","Golo Tantong","Kempo","Wae Jare","Watu Galang","Watu Wangka"]],["Mbeliling","Manggarai Barat","Wangkung",["Cunca Wulang"]],["Mbeliling","Manggarai Barat","Noa",["Golo Damu","Golo Ndoal","Golo Sembea","Tiwu Riwung"]],["Ndoso","Manggarai Barat","Tentang",["Golo Bore","Golo Keli","Golo Poleng","Golo Rua","Tentang"]],["Ndoso","Manggarai Barat","Waning",["Kasong","Lumut","Momol","Ndoso","Tehong","Wae Buka","Waning"]],["Ndoso","Manggarai Barat","Golo Welu",["Pateng Lesu","Pong Narang","Raka"]],["Pacar","Manggarai Barat","Compang",["Benteng Ndope","Compang","Golo Lajang","Golo Lajang Barat","Loha","Pong Kolong","Waka"]],["Pacar","Manggarai Barat","Pacar",["Kombo","Kombo Selatan","Kombo Tengah","Manong","Pacar","Romang"]],["Rahong Utara","Manggarai","Nanu",["Bangka Ajang","Bangka Ruang","Benteng Tubi","Buar","Compang Dari","Dimpong","Manong (Mgr)","Pong Lengor","Tengku Lese","Wae Mantang"]],["Rahong Utara","Manggarai","Beo Kina",["Golo Langkok","Liang Bua"]],["Rana Mese","Manggarai Timur","Sita",[["Bangka Kempo (Paroki Sita)","Bangka Kempo"],"Bangka Masa","Bea Ngencung","Compang Kantar","Compang Loni","Compang Teber","Golo Loni","Golo Meleng","Golo Ros","Golo Rutuk","Rondo Woing","Sano Lokom","Sita","Wae Nggori"]],["Rana Mese","Manggarai Timur","Sok",[["Bangka Kempo (Paroki Sok)","Bangka Kempo"],"Compang Kempo","Lidi","Torok Golo","Watu Mori"]],["Rana Mese","Manggarai Timur","Nanga Lanang",["Lalang","Satar Lahing","Satar Lenda"]],["Reok","Manggarai","Loce",["Bajak","Ruis"]],["Reok","Manggarai","Reo",["Baru","Mata Air","Reo","Salama","Wangkung"]],["Reok","Manggarai","Robek",["Robek","Watu Baur","Watu Tango"]],["Reok Barat","Manggarai","Kajong",["Lante","Nggalak","Sambi","Wae Kajong"]],["Reok Barat","Manggarai","Robek",["Lemarang","Para Lando","Rura"]],["Reok Barat","Manggarai","Loce",["Loce","Toe","Torong Koe"]],["Ruteng","Manggarai","Ngkor",["Bangka La'o","Pong La'o"]],["Ruteng","Manggarai","Kuwu",["Bea Kakor","Benteng Kuwu","Compang Namut","Kakor (Mgr)","Poco Likang","Pong Murung"]],["Ruteng","Manggarai","Rentung",["Belang Turi","Golo Worok","Pong Leko"]],["Ruteng","Manggarai","Cancar",["Beo Rahong","Bulan","Compang Dalo","Compang Lale","Meler","Rai","Wae Belang"]],["Ruteng","Manggarai","Wangkung (Mgr)",["Cumbi"]],["Sambi Rampas","Manggarai Timur","Pota",["Nampar Sepang","Nanga Baras","Nanga Mbaling","Nanga Mbaur","Pota","Ulung Baras","Wela Lada"]],["Sano Nggoang","Manggarai Barat","Werang",["Golo Kempo","Golo Kondeng","Golo Leleng","Golo Manting","Golo Mbu","Golo Ndaring","Golo Sengang","Matawae","Nampar Macing","Poco Golo Kempo","Pulau Nuncung","Sano Nggoang","Wae Lolos","Watu Panggal"]],["Sano Nggoang","Manggarai Barat","Nunang",["Wae Sano"]],["Satar Mese","Manggarai","Iteng",["Gara","Golo Muntas","Iteng","Legu","Paka","Tado","Tal"]],["Satar Mese","Manggarai","Ponggeok",["Koak","Langgo","Lungar","Mocok","Ngkaer","Papang","Ponggeok","Pongkor","Satar Loung","Ulu Belang","Ulu Ngali","Umung","Wae Ajang","Wewo"]],["Satar Mese","Manggarai","Cancar",["Lela"]],["Satar Mese Barat","Manggarai","Denge",["Borik","Nuca Molas","Satar Lenda (Mgr)","Satar Luju","Satar Ruwuk","Wongka"]],["Satar Mese Barat","Manggarai","Narang",["Cambir Leca","Ceka Luju","Golo Ropong","Hilihintir","Terong"]],["Satar Mese Utara","Manggarai","Todo",["Bea Kondo","Gulung","Lia","Popo","Renda","Todo"]],["Satar Mese Utara","Manggarai","Langke Majok",["Cireng","Golo Lambo","Jaong","Kole","Ling","Lolang","Jong","Mata Wae","Nao"]],["Satar Mese Utara","Manggarai","Ketang",["Ruang"]],["Wae Rii","Manggarai","Poka",["Bangka Jong","Longko","Ranaka","Wae Ri'i"]],["Wae Rii","Manggarai","Ru'a",["Bangka Kenda","Golo Watu","Golo Wua","Lalong (Mgr)","Ranggi"]],["Wae Rii","Manggarai","Poco",["Benteng Poco","Compang Ndehes","Ndehes","Poco","Satar Ngkeling","Wae Mulu"]],["Wae Rii","Manggarai","Timung",["Golo Cador","Golo Mendo","Bangka Wade"]],["Welak","Manggarai Barat","Datak",["Dunta",["Golo Ndari (Kec. Welak)","Golo Ndari"],"Golo Ronggot","Pengka","Semang","Sewar","Watu Umpu"]],["Welak","Manggarai Barat","Orong",["Galang","Gurung","Lale","Orong","Pong Welak","Racang Welak","Rehak","Robo","Wewa"]]];
+const WIL_LABEL={},WIL_PLAIN={};
+WILAYAH.forEach(function(g){g[3].forEach(function(d){
+  const label=Array.isArray(d)?d[0]:d,plain=Array.isArray(d)?d[1]:'';
+  const e={label:label,nama:plain||label,kec:g[0],kab:g[1],par:g[2]};
+  WIL_LABEL[normKomp(label)]=e;
+  if(plain){const k=normKomp(plain);(WIL_PLAIN[k]=WIL_PLAIN[k]||[]).push(e);}
+});});
+function cariDesa(v){
+  const k=normKomp(v);
+  if(WIL_LABEL[k]) return {e:WIL_LABEL[k]};
+  if(WIL_PLAIN[k]) return {ambigu:WIL_PLAIN[k].map(function(x){return x.label;})};
+  return null;
+}
+function tglBenefKeParts(s){
+  s=String(s||'').trim();
+  let m=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
+  if(m) return {y:+m[1],m:+m[2],d:+m[3]};
+  m=/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/.exec(s);
+  if(m) return {y:+m[3],m:+m[2],d:+m[1]};
+  return null;
+}
 const BENEF_OFFICIAL_HEADERS=[...BENEF_REQUIRED_HEADERS,'Nama Staf Pengupload'];
 const BENEF_HEADER_ALIASES={
   'kode':'Kode kegiatan (*lihat RAB)','kode kegiatan':'Kode kegiatan (*lihat RAB)',
@@ -1589,7 +1656,7 @@ function parseBenefFile(wb){
   const normalizeH=s=>String(s).replace(/[\u00A0\u200B\t]+/g,' ').replace(/\s+/g,' ').trim();
   const headersNorm=headers.map(normalizeH);
   const missingKunci=BENEF_ROW_REQUIRED.filter(h=>!headersNorm.includes(normalizeH(h)));
-  if(missingKunci.length>0) return {error:`Kolom wajib tidak ada: ${missingKunci.join(', ')}`};
+  if(missingKunci.length>0) return {error:'• Kolom wajib tidak ada: '+missingKunci.join(', ')+'.\n• Kemungkinan memakai template lama. Unduh template Benef terbaru di tab Template.'};
   const hv=validateBenefHeadersClient(headers);
   if(!hv.ok){
     const parts=[];
@@ -1597,9 +1664,18 @@ function parseBenefFile(wb){
     if(hv.duplicates.length) parts.push(`Header ganda: ${hv.duplicates.join(', ')}`);
     return {error:parts.join(' | ')+' — sesuaikan dengan template resmi'};
   }
-  const rowsRaw=XLSX.utils.sheet_to_json(ws,{header:1,defval:null,raw:true}).slice(1).filter(r=>r[0]);
+  const semuaBaris=XLSX.utils.sheet_to_json(ws,{header:1,defval:null,raw:true});
   const tglColIdx=headersNorm.indexOf('tanggal kegiatan');
-  const rows=rowsRaw.map(r=>r.map((v,ci)=>{
+  const idxKec=headersNorm.indexOf('kecamatan'),idxKab=headersNorm.indexOf('kabupaten'),idxPar=headersNorm.indexOf('paroki'),idxDesa=headersNorm.indexOf('desa/kelurahan');
+  const turunan=[idxKec,idxKab,idxPar];
+  const rowsRaw=[],nomorExcel=[];
+  semuaBaris.forEach(function(r,i){
+    if(i===0) return;
+    const aktif=r.some(function(v,ci){return turunan.indexOf(ci)===-1&&v!==null&&v!==undefined&&String(v).trim()!=='';});
+    if(aktif){rowsRaw.push(r);nomorExcel.push(i+1);}
+  });
+  const rows=rowsRaw.map(r=>headers.map((h,ci)=>{
+    const v=r[ci];
     if(v===null||v===undefined) return null;
     if(ci===tglColIdx) return excelDateToStr(v);
     if(v instanceof Date) return excelDateToStr(v);
@@ -1608,18 +1684,45 @@ function parseBenefFile(wb){
   }));
   if(rows.length===0) return {error:'Tidak ada baris data.'};
 
-  const rowErrors=[];
+  const per={};const tambah=(k,b)=>{(per[k]=per[k]||[]).push(b);};
   BENEF_ROW_REQUIRED.forEach(colName=>{
     const idx=headersNorm.indexOf(normalizeH(colName));
     if(idx===-1) return;
     rows.forEach((row,i)=>{
-      if(!row[idx]||String(row[idx]).trim()==='') rowErrors.push(`Baris ${i+2}: "${colName}" kosong`);
+      if(row[idx]===null||row[idx]===undefined||String(row[idx]).trim()==='') tambah(colName,nomorExcel[i]);
     });
   });
-  if(rowErrors.length>0){
-    const tampil=rowErrors.slice(0,3).join(' | ')+(rowErrors.length>3?` ... +${rowErrors.length-3} baris lagi`:'');
-    return {error:tampil};
-  }
+  const lines=[];
+  Object.keys(per).forEach(k=>lines.push('• Kolom "'+k+'" kosong — baris Excel: '+ringkasBaris(per[k])));
+  /* Tanggal kegiatan: tidak boleh melewati bulan berjalan */
+  const sekarang=new Date(Date.now()+8*3600*1000);
+  const yNow=sekarang.getUTCFullYear(),mNow=sekarang.getUTCMonth()+1;
+  const tglJelek=[],tglMasaDepan=[];
+  if(tglColIdx>-1) rows.forEach((row,i)=>{
+    const v=row[tglColIdx]; if(v===null||String(v).trim()==='') return;
+    const p=tglBenefKeParts(v);
+    if(!p||p.m<1||p.m>12||p.d<1||p.d>31){tglJelek.push(nomorExcel[i]+': "'+v+'"');return;}
+    if(p.y>yNow||(p.y===yNow&&p.m>mNow)) tglMasaDepan.push(nomorExcel[i]+': '+String(v).slice(0,10));
+  });
+  if(tglJelek.length) lines.push('• Tanggal Kegiatan tidak terbaca sebagai tanggal — baris '+tglJelek.slice(0,10).join('; ')+(tglJelek.length>10?' dan '+(tglJelek.length-10)+' baris lain':''));
+  if(tglMasaDepan.length) lines.push('• Tanggal Kegiatan melewati bulan ini ('+String(mNow).padStart(2,'0')+'/'+yNow+'). Tanggal tidak boleh di bulan atau tahun yang belum terjadi — baris '+tglMasaDepan.slice(0,10).join('; ')+(tglMasaDepan.length>10?' dan '+(tglMasaDepan.length-10)+' baris lain':''));
+  /* Desa/Kelurahan: harus ada di daftar; Kecamatan, Kabupaten, Paroki ditimpa dari daftar resmi */
+  const desaTak=[],desaAmbigu=[];
+  if(idxDesa>-1) rows.forEach((row,i)=>{
+    const v=row[idxDesa]; if(v===null||String(v).trim()==='') return;
+    const h=cariDesa(v);
+    if(!h) desaTak.push(nomorExcel[i]+': "'+String(v).trim()+'"');
+    else if(h.ambigu) desaAmbigu.push(nomorExcel[i]+': "'+String(v).trim()+'" → pilih salah satu: '+h.ambigu.join(' / '));
+    else{
+      row[idxDesa]=h.e.nama;
+      if(idxKec>-1) row[idxKec]=h.e.kec;
+      if(idxKab>-1) row[idxKab]=h.e.kab;
+      if(idxPar>-1) row[idxPar]=h.e.par||null;
+    }
+  });
+  if(desaTak.length) lines.push('• Desa/Kelurahan tidak ada di daftar (pilih dari dropdown) — baris '+desaTak.slice(0,10).join('; ')+(desaTak.length>10?' dan '+(desaTak.length-10)+' baris lain':''));
+  if(desaAmbigu.length) lines.push('• Nama desa ada di lebih dari satu kecamatan/paroki — baris '+desaAmbigu.slice(0,5).join('; '));
+  if(lines.length) return {error:lines.join('\n')};
   const kegIdx=headersNorm.indexOf(normalizeH('Kegiatan terkait Benef'));
   const kodeIdx=headersNorm.indexOf(normalizeH('Kode kegiatan (*lihat RAB)'));
   const progIdx=headersNorm.indexOf(normalizeH('Program Pendukung'));
@@ -1886,12 +1989,12 @@ function daftarContoh(arr,total){
 }
 
 /* Hasil: 'lanjut' | 'ditolak' (seluruh berkas tidak diunggah) | 'dibatalkan' (staf memilih batal) */
-function tanganiDuplikat(jenis,it,d){
+async function tanganiDuplikat(jenis,it,d){
   const nama=it.fileName;
   const persen=d.jml?Math.round(d.nPersis/d.jml*100):0;
   const asal=(d.laporan||[]).map(function(x){return '  • '+x.id+' — '+x.baris+' baris';}).join('\n');
   if(d.blokir){
-    alert('TIDAK DIUNGGAH — DATA SUDAH ADA DI GOOGLE SHEET\n\nBerkas: '+nama+'\n\n'+
+    await tampilTolakTeks('TIDAK DIUNGGAH — DATA SUDAH ADA DI GOOGLE SHEET\n\nBerkas: '+nama+'\n\n'+
       d.nPersis+' dari '+d.jml+' baris ('+persen+'%) sama persis dengan data yang sudah tercatat.'+
       (d.identik?'\nBerkas ini identik dengan laporan yang pernah diunggah.':'')+
       '\n\nBerasal dari laporan:\n'+asal+
@@ -2032,7 +2135,7 @@ function renderFileList(jenis){
   container.innerHTML=items.map((it,i)=>
     `<div class="file-row ${it.valid?'':'bad'}">
       <span class="fn">${it.fileName}</span>
-      <span class="fstatus ${it.valid?'ok':'bad'}">${it.valid?'✓':'✗ '+it.error}</span>
+      <span class="fstatus ${it.valid?'ok':'bad'}">${it.valid?'✓':'✗ '+ringkasErr(it.error)}</span>
       <span class="fremove" data-jenis="${jenis}" data-idx="${i}">✕</span>
     </div>`).join('');
   const validCount=items.filter(it=>it.valid).length;
@@ -2049,18 +2152,57 @@ function renderFileList(jenis){
   perbaruiPasangan();
 }
 
+function ringkasErr(e){
+  const l=String(e||'').split('\n').map(function(x){return x.replace(/^•\s*/,'').trim();}).filter(Boolean);
+  const h=l[0]||'';
+  return escHtml(h.length>110?h.slice(0,107)+'…':h)+(l.length>1?' (+'+(l.length-1)+' masalah lain)':'');
+}
+function tampilTolak(items,judul){
+  return new Promise(function(res){
+    const lama=document.getElementById('tolakModal'); if(lama) lama.remove();
+    const n=items.length;
+    const el=document.createElement('div'); el.id='tolakModal'; el.className='tolak-ov';
+    el.innerHTML='<div class="tolak-box" role="alertdialog" aria-modal="true"><div class="tolak-head"><span class="tolak-ic">!</span><div><div class="tolak-ttl">'+escHtml(judul||(n>1?n+' berkas ditolak':'Berkas ditolak'))+'</div><div class="tolak-sub">Berkas tidak diunggah. Perbaiki sesuai rincian di bawah, lalu pilih ulang berkasnya.</div></div></div><div class="tolak-body">'+
+      items.map(function(x){return '<div class="tolak-item"><div class="tolak-file">'+escHtml(x.file)+'</div><div class="tolak-alasan">'+escHtml(x.alasan)+'</div></div>';}).join('')+
+      '</div><div class="tolak-foot"><button type="button" class="tolak-btn">Mengerti</button></div></div>';
+    document.body.appendChild(el);
+    const kd=function(e){if(e.key==='Escape') tutup();};
+    const tutup=function(){el.remove();document.removeEventListener('keydown',kd);res();};
+    document.addEventListener('keydown',kd);
+    const b=el.querySelector('.tolak-btn'); b.addEventListener('click',tutup); b.focus();
+  });
+}
+function tampilTolakTeks(teks){
+  const s=String(teks||'').split('\n');
+  const m=/Berkas:\s*(.+)/.exec(teks);
+  return tampilTolak([{file:m?m[1].trim():'—',alasan:s.slice(1).join('\n').replace(/^\s+/,'')}],s[0]);
+}
+
 async function processFiles(files,jenis,parseFn){
+  const ditolak=[];
   for(const file of files){
     try{
       const {wb,b64}=await readFileAll(file);
       const parsed=parseFn(wb);
-      if(parsed.error) pending[jenis].push({fileName:file.name,valid:false,error:parsed.error});
-      else pending[jenis].push({fileName:file.name,valid:true,parsed,b64});
+      if(parsed.error){
+        pending[jenis].push({fileName:file.name,valid:false,error:parsed.error});
+        ditolak.push({file:file.name,alasan:parsed.error});
+        continue;
+      }
+      const val=await cekValidKeServer(jenis,parsed);
+      if(val&&val.ok===false){
+        const e=val.error||'Nama staf atau program tidak ada di daftar resmi.';
+        pending[jenis].push({fileName:file.name,valid:false,error:e});
+        ditolak.push({file:file.name,alasan:e});
+      } else pending[jenis].push({fileName:file.name,valid:true,parsed,b64});
     }catch(err){
-      pending[jenis].push({fileName:file.name,valid:false,error:'File tidak terbaca — cek format .xlsx.'});
+      const e='File tidak terbaca — cek format .xlsx.';
+      pending[jenis].push({fileName:file.name,valid:false,error:e});
+      ditolak.push({file:file.name,alasan:e});
     }
   }
   renderFileList(jenis);
+  if(ditolak.length) await tampilTolak(ditolak);
 }
 
 function handleMultiFile(inputEl,jenis,parseFn){
@@ -2236,7 +2378,7 @@ async function kirimBatch(jenis){
     }
     if(!val.ok){
       modal.classList.remove('show');
-      alert((val.error||'BERKAS DITOLAK. Nama staf atau program tidak ada di daftar resmi.')+'\n\nBerkas: '+it.fileName);
+      await tampilTolakTeks((val.error||'BERKAS DITOLAK. Nama staf atau program tidak ada di daftar resmi.')+'\n\nBerkas: '+it.fileName);
       modal.classList.add('show');
       dilewati.push(it.fileName);
       setProgress(filePct1,it.fileName,`File ${i+1} / ${valid.length}`,'Ditolak: nama staf/program tidak sesuai daftar');
@@ -2251,7 +2393,7 @@ async function kirimBatch(jenis){
     if(cek){
       if(cek.mode==='terblokir'){
         modal.classList.remove('show');
-        alert('TIDAK DIIZINKAN\n\nBerkas: '+it.fileName+'\n\n'+(cek.pesan||'Laporan ini milik staf lain.'));
+        await tampilTolakTeks('TIDAK DIIZINKAN\n\nBerkas: '+it.fileName+'\n\n'+(cek.pesan||'Laporan ini milik staf lain.'));
         modal.classList.add('show');
         dilewati.push(it.fileName);setProgress(filePct1,it.fileName,`File ${i+1} / ${valid.length}`,'Ditolak: laporan milik staf lain');continue;
       }
@@ -2272,7 +2414,7 @@ async function kirimBatch(jenis){
         continue;
       }
       modal.classList.remove('show');
-      const putusan=tanganiDuplikat(jenis,it,dup);
+      const putusan=await tanganiDuplikat(jenis,it,dup);
       modal.classList.add('show');
       if(putusan!=='lanjut'){
         dilewati.push(it.fileName);
