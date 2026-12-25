@@ -388,9 +388,90 @@
 .pasangan-info ul{margin:4px 0 0; padding-left:16px;}
 .pasangan-info:empty{display:none;}
 
+
+/* ===== Perbaikan 25 Des: login dirapatkan, mata sandi, layar sambutan ===== */
+.login-screen.show{grid-template-columns:minmax(0,580px) minmax(0,440px); justify-content:center; column-gap:clamp(28px,6vw,96px); padding:0 24px;}
+.lg-hero{padding:48px 0;}
+.lg-side{padding:32px 0;}
+.login-card{width:100%;}
+#loginForm{display:contents;}
+.pw-wrap{position:relative; display:flex;}
+.pw-wrap input{width:100%; padding-right:44px;}
+.pw-eye{position:absolute; right:6px; top:50%; transform:translateY(-50%); width:34px; height:34px; border:none; background:none; color:#8FB4BF; cursor:pointer; display:flex; align-items:center; justify-content:center; border-radius:8px; padding:0;}
+.pw-eye:hover{color:#fff; background:rgba(255,255,255,.08);}
+.pw-eye svg{width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;}
+.sr-only-user{position:absolute; left:-9999px; width:1px; height:1px; opacity:0;}
+@media (max-width:900px){
+  .login-screen.show{display:flex; flex-direction:column; padding:0;}
+  .lg-hero{padding:34px 22px 26px;}
+  .lg-side{padding:22px 16px 60px;}
+}
+.wl-overlay{position:fixed; inset:0; z-index:100000; display:none; align-items:center; justify-content:center; background:radial-gradient(800px 520px at 6% 0%,rgba(132,36,36,.32),transparent 62%),radial-gradient(900px 600px at 100% 100%,rgba(36,108,132,.42),transparent 60%),linear-gradient(165deg,#061A25 0%,#0A2D3F 55%,#0C3C54 100%); color:#fff; opacity:1; transition:opacity .4s ease;}
+.wl-overlay.show{display:flex;}
+.wl-overlay.out{opacity:0;}
+.welcome-wrap{display:flex; flex-direction:column; align-items:center; gap:14px; padding:24px 16px; text-align:center; max-width:100%;}
+.welcome-mascot{width:clamp(180px,30vh,280px); height:auto; overflow:visible;}
+.welcome-title{margin:6px 0 0; font-size:clamp(22px,4.2vw,46px); font-weight:900; letter-spacing:.05em; line-height:1.25; color:#fff; display:flex; flex-wrap:wrap; justify-content:center; gap:0 .5em;}
+.welcome-title .ww{display:inline-flex; white-space:nowrap;}
+.welcome-title .ww.nm{color:#7FD0DC;}
+.welcome-title .wl{display:inline-block; animation:wl-wave 1.8s ease-in-out infinite;}
+.wl-sub{margin:0; font-size:clamp(13px,1.6vw,16px); color:#9DBAC4;}
+.wl-bar{width:min(320px,70vw); height:7px; border-radius:99px; background:rgba(255,255,255,.14); overflow:hidden; margin-top:6px;}
+.wl-bar span{display:block; height:100%; width:0; border-radius:99px; background:linear-gradient(90deg,#3C8484,#7FD0DC); transition:width .4s ease;}
+.wl-info{display:flex; gap:10px; align-items:center; font-size:12.5px; color:#9DBAC4;}
+.wl-info b{color:#7FD0DC; font-weight:800; font-variant-numeric:tabular-nums; min-width:38px; text-align:right;}
+.mascot-float{animation:mfloat 2.4s ease-in-out infinite;}
+.mascot-shadow{transform-box:fill-box; transform-origin:center; animation:mshadow 2.4s ease-in-out infinite;}
+.mascot-wave{transform-box:view-box; transform-origin:146px 128px; animation:mwave .85s ease-in-out infinite alternate;}
+.mascot-eye{transform-box:fill-box; transform-origin:center; animation:mblink 4s infinite;}
+@keyframes wl-wave{0%,55%,100%{transform:translateY(0);}28%{transform:translateY(-.32em);}}
+@keyframes mfloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-9px);}}
+@keyframes mshadow{0%,100%{transform:scaleX(1);opacity:.28;}50%{transform:scaleX(.86);opacity:.18;}}
+@keyframes mwave{from{transform:rotate(-16deg);}to{transform:rotate(24deg);}}
+@keyframes mblink{0%,94%,100%{transform:scaleY(1);}97%{transform:scaleY(.1);}}
+@media (prefers-reduced-motion:reduce){.welcome-title .wl,.mascot-float,.mascot-shadow,.mascot-wave,.mascot-eye{animation:none;} .wl-bar span{transition:none;}}
 </style>
 </head>
 <body>
+
+<!-- LAYAR SAMBUTAN + PROGRES MEMUAT DATA -->
+<div class="wl-overlay" id="welcomeLoad" role="status" aria-live="polite">
+  <div class="welcome-wrap">
+    <svg class="welcome-mascot" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Boneka selamat datang">
+      <defs>
+        <linearGradient id="wm-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FB923C"/><stop offset="1" stop-color="#EA580C"/></linearGradient>
+        <linearGradient id="wm-head" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FDBA74"/><stop offset="1" stop-color="#FB923C"/></linearGradient>
+      </defs>
+      <ellipse class="mascot-shadow" cx="100" cy="208" rx="52" ry="8" fill="#000" opacity=".28"/>
+      <g class="mascot-float">
+        <ellipse cx="78" cy="196" rx="19" ry="11" fill="#C2410C"/>
+        <ellipse cx="122" cy="196" rx="19" ry="11" fill="#C2410C"/>
+        <ellipse cx="100" cy="144" rx="54" ry="56" fill="url(#wm-body)"/>
+        <ellipse cx="100" cy="154" rx="33" ry="38" fill="#FFEDD5"/>
+        <text x="100" y="162" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="19" font-weight="900" fill="#EA580C">YAI</text>
+        <ellipse cx="50" cy="152" rx="12" ry="25" fill="#FB923C" transform="rotate(18 50 152)"/>
+        <circle cx="50" cy="52" r="19" fill="#EA580C"/><circle cx="50" cy="52" r="10" fill="#FED7AA"/>
+        <circle cx="150" cy="52" r="19" fill="#EA580C"/><circle cx="150" cy="52" r="10" fill="#FED7AA"/>
+        <circle cx="100" cy="86" r="54" fill="url(#wm-head)"/>
+        <ellipse cx="100" cy="100" rx="36" ry="27" fill="#FFF7ED"/>
+        <ellipse class="mascot-eye" cx="78" cy="82" rx="7.5" ry="9.5" fill="#1F2937"/>
+        <ellipse class="mascot-eye" cx="122" cy="82" rx="7.5" ry="9.5" fill="#1F2937"/>
+        <circle cx="80.5" cy="78.5" r="2.8" fill="#fff"/><circle cx="124.5" cy="78.5" r="2.8" fill="#fff"/>
+        <circle cx="64" cy="99" r="8" fill="#FB7185" opacity=".55"/><circle cx="136" cy="99" r="8" fill="#FB7185" opacity=".55"/>
+        <ellipse cx="100" cy="94" rx="5.5" ry="4" fill="#7C2D12"/>
+        <path d="M89 104 Q100 117 111 104" fill="none" stroke="#7C2D12" stroke-width="3.2" stroke-linecap="round"/>
+        <g class="mascot-wave">
+          <ellipse cx="156" cy="108" rx="12" ry="27" fill="#FB923C" transform="rotate(-18 156 108)"/>
+          <circle cx="163" cy="82" r="13" fill="#FDBA74"/>
+        </g>
+      </g>
+    </svg>
+    <h1 class="welcome-title" id="wlTitle" aria-label="Selamat datang"></h1>
+    <p class="wl-sub">Informasi anda sedang disiapkan, silahkan tunggu ya...</p>
+    <div class="wl-bar" aria-hidden="true"><span id="wlFill"></span></div>
+    <div class="wl-info"><span id="wlStep">Menghubungi server...</span><b id="wlPct">0%</b></div>
+  </div>
+</div>
 
 <!-- LOGIN SCREEN -->
 <div class="login-screen" id="loginScreen">
@@ -449,6 +530,8 @@
     <div class="login-title" id="loginTitle">Selamat Datang</div>
     <div class="login-sub" id="loginSub">Pilih nama kamu untuk melanjutkan</div>
 
+    <form id="loginForm" autocomplete="on" novalidate>
+    <input type="text" id="inputUser" name="username" class="sr-only-user" autocomplete="username" tabindex="-1" aria-hidden="true">
     <!-- Selalu tampil: pilih nama -->
     <div class="login-field">
       <label>Nama Staf</label>
@@ -458,20 +541,21 @@
     <!-- Field sandi (muncul setelah nama dipilih & dicek ke server) -->
     <div class="login-field" id="fieldSandi" style="display:none;">
       <label id="labelSandi">Sandi</label>
-      <input type="password" id="inputSandi" placeholder="Masukkan sandi" autocomplete="off">
+      <div class="pw-wrap"><input type="password" id="inputSandi" name="password" placeholder="Masukkan sandi" autocomplete="current-password"><button type="button" class="pw-eye" data-for="inputSandi" aria-label="Tampilkan sandi" title="Tampilkan sandi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
     </div>
     <!-- Konfirmasi sandi (hanya saat buat sandi baru) -->
     <div class="login-field" id="fieldSandi2" style="display:none;">
       <label>Ulangi Sandi</label>
-      <input type="password" id="inputSandi2" placeholder="Ketik ulang sandi" autocomplete="off">
+      <div class="pw-wrap"><input type="password" id="inputSandi2" name="password2" placeholder="Ketik ulang sandi" autocomplete="new-password"><button type="button" class="pw-eye" data-for="inputSandi2" aria-label="Tampilkan sandi" title="Tampilkan sandi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
     </div>
 
     <div class="login-error" id="loginError">Nama tidak boleh kosong.</div>
 
-    <button class="btn-login" id="btnMasuk">
+    <button type="submit" class="btn-login" id="btnMasuk">
       <svg class="ic" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
       <span id="btnMasukLabel">Lanjut</span>
     </button>
+    </form>
 
     <button type="button" id="btnLupaSandi" style="display:none; width:100%; margin-top:12px; background:none; border:none; color:var(--muted); font-size:11.5px; font-family:var(--font); cursor:pointer; text-decoration:underline;">Lupa sandi?</button>
     <div class="lg-contact">
@@ -730,6 +814,60 @@ function loadLog(staf){
   }catch(e){ return []; }
 }
 
+/* ============ LAYAR SAMBUTAN + PROGRES ============ */
+const WL = { aktif:false, pct:0, selesai:0, timer:null, mulai:0 };
+function wlSet(p){
+  WL.pct = Math.max(WL.pct, Math.min(100, p));
+  const f = document.getElementById('wlFill'), t = document.getElementById('wlPct');
+  if(f) f.style.width = WL.pct + '%';
+  if(t) t.textContent = Math.round(WL.pct) + '%';
+}
+function wlLangkah(txt){ const e = document.getElementById('wlStep'); if(e && WL.aktif) e.textContent = txt; }
+function wlSatu(){ if(!WL.aktif) return; WL.selesai++; wlSet(10 + WL.selesai * 40); }
+function wlJudul(nama){
+  const el = document.getElementById('wlTitle'); if(!el) return;
+  el.textContent = '';
+  const kata = ['SELAMAT','DATANG'];
+  String(nama || '').trim().toUpperCase().split(/\s+/).forEach(w=>{ if(w) kata.push(w); });
+  let n = 0;
+  kata.forEach((w, idx)=>{
+    const ww = document.createElement('span');
+    ww.className = 'ww' + (idx >= 2 ? ' nm' : '');
+    for(let i = 0; i < w.length; i++){
+      const l = document.createElement('span');
+      l.className = 'wl'; l.style.animationDelay = (n * 0.07) + 's'; l.textContent = w.charAt(i);
+      ww.appendChild(l); n++;
+    }
+    el.appendChild(ww);
+  });
+}
+function wlMulai(nama){
+  const ov = document.getElementById('welcomeLoad'); if(!ov) return;
+  clearInterval(WL.timer);
+  WL.aktif = true; WL.pct = 0; WL.selesai = 0; WL.mulai = Date.now();
+  wlJudul(nama);
+  const f = document.getElementById('wlFill'); if(f) f.style.width = '0%';
+  wlLangkah('Menghubungi server...');
+  ov.classList.remove('out'); ov.classList.add('show');
+  wlSet(8);
+  /* merayap pelan menuju batas langkah berikutnya, supaya bar terus bergerak selama menunggu server */
+  WL.timer = setInterval(()=>{
+    const batas = 10 + (WL.selesai + 1) * 40 - 6;
+    if(WL.pct < batas) wlSet(WL.pct + (batas - WL.pct) * 0.07);
+  }, 250);
+}
+function wlSelesai(){
+  if(!WL.aktif) return;
+  WL.aktif = false; clearInterval(WL.timer);
+  wlSet(100); wlLangkah('Selesai');
+  const ov = document.getElementById('welcomeLoad');
+  const sisa = Math.max(0, 1100 - (Date.now() - WL.mulai));
+  setTimeout(()=>{
+    ov.classList.add('out');
+    setTimeout(()=>{ ov.classList.remove('show','out'); }, 420);
+  }, sisa + 350);
+}
+
 /* ============ LOGIN ============ */
 function isiDaftarStaf(){
   const sel = document.getElementById('inputNama');
@@ -789,6 +927,9 @@ function resetLoginUI(){
   elNama().value = '';
   elSandi().value = '';
   elSandi2().value = '';
+  const uEl = document.getElementById('inputUser'); if(uEl) uEl.value = '';
+  elSandi().setAttribute('autocomplete','current-password');
+  [['inputSandi'],['inputSandi2']].forEach(a=>{ const i = document.getElementById(a[0]); if(i && i.type !== 'password'){ const b = document.querySelector('.pw-eye[data-for="'+a[0]+'"]'); if(b) b.click(); } });
   elFieldSandi().style.display = 'none';
   elFieldSandi2().style.display = 'none';
   elLupa().style.display = 'none';
@@ -819,12 +960,14 @@ function initLogin(){
 /* FIX #2 — showApp() jadi async, properly await renderStatus() */
 async function showApp(){
   document.getElementById('loginScreen').classList.remove('show');
+  wlMulai(CURRENT_STAF);
   document.getElementById('userLabel').textContent = CURRENT_STAF;
   SUBMISSION_LOG = loadLog(CURRENT_STAF);
   renderKpiCards();
   renderRiwayat();
   renderBerkasBernomor();
-  await renderStatus();
+  try{ await renderStatus(); }
+  finally{ wlSelesai(); }
 }
 
 /* Ganti nama → kembali ke tahap pilih nama */
@@ -834,9 +977,25 @@ elNama().addEventListener('change', ()=>{
   if(LOGIN_STAGE !== 'pilihNama') resetLoginUI();
 });
 
-document.getElementById('btnMasuk').addEventListener('click', prosesLogin);
-elSandi().addEventListener('keydown', e=>{ if(e.key==='Enter') prosesLogin(); });
-elSandi2().addEventListener('keydown', e=>{ if(e.key==='Enter') prosesLogin(); });
+document.getElementById('loginForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  /* Buat sandi: Enter di kolom pertama pindah ke kolom ulangi dulu */
+  if(LOGIN_STAGE === 'buatSandi' && document.activeElement === elSandi() && !elSandi2().value){ elSandi2().focus(); return; }
+  prosesLogin();
+});
+const EYE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+document.querySelectorAll('.pw-eye').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    const inp = document.getElementById(b.dataset.for);
+    const tampil = inp.type === 'password';
+    inp.type = tampil ? 'text' : 'password';
+    b.innerHTML = tampil ? EYE_OFF_SVG : EYE_SVG;
+    b.setAttribute('aria-label', tampil ? 'Sembunyikan sandi' : 'Tampilkan sandi');
+    b.title = tampil ? 'Sembunyikan sandi' : 'Tampilkan sandi';
+    inp.focus();
+  });
+});
 
 /* Tombol utama — perilakunya tergantung tahap */
 async function prosesLogin(){
@@ -856,6 +1015,7 @@ async function tahapPilihNama(){
   elNama().classList.remove('error');
   clearErr();
   LOGIN_STAF = val;
+  const uEl = document.getElementById('inputUser'); if(uEl) uEl.value = val;   /* untuk pengelola sandi peramban */
 
   const btn = document.getElementById('btnMasuk');
   btn.disabled = true;
@@ -884,6 +1044,7 @@ async function tahapPilihNama(){
     elSub().textContent = 'Masukkan sandi kamu';
     document.getElementById('labelSandi').textContent = 'Sandi';
     elSandi().placeholder = 'Masukkan sandi';
+    elSandi().setAttribute('autocomplete','current-password');
     elFieldSandi().style.display = 'flex';
     elFieldSandi2().style.display = 'none';
     elLupa().style.display = 'block';
@@ -898,6 +1059,7 @@ async function tahapPilihNama(){
       : 'Ini pertama kali kamu masuk. Buat sandi untuk akun "' + val + '".';
     document.getElementById('labelSandi').textContent = 'Sandi Baru';
     elSandi().placeholder = 'Minimal 4 karakter';
+    elSandi().setAttribute('autocomplete','new-password');
     elFieldSandi().style.display = 'flex';
     elFieldSandi2().style.display = 'flex';
     elLupa().style.display = 'none';
@@ -978,6 +1140,13 @@ function loginBerhasil(nama, token){
   localStorage.setItem('staf_name', nama);
   localStorage.setItem('staf_verified', nama);
   if(token) localStorage.setItem('staf_token', token);   /* penanda sudah verifikasi */
+  /* Tawarkan simpan sandi ke pengelola sandi peramban (hanya di peramban ini, tidak dikirim ke server) */
+  try{
+    const pw = elSandi().value;
+    if(pw && window.PasswordCredential && navigator.credentials){
+      navigator.credentials.store(new PasswordCredential({ id: nama, password: pw, name: nama })).catch(()=>{});
+    }
+  }catch(e){}
   showApp();
 }
 
@@ -1148,7 +1317,12 @@ async function pullFromServer(staf){
 }
 
 async function renderStatus(){
-  const hasil = await Promise.all([pullFromServer(CURRENT_STAF), ambilRiwayatLog()]);
+  wlLangkah('Mengambil data unggahan dan riwayat...');
+  const hasil = await Promise.all([
+    pullFromServer(CURRENT_STAF).then(r=>{ wlSatu(); return r; }, e=>{ wlSatu(); throw e; }),
+    ambilRiwayatLog().then(r=>{ wlSatu(); return r; }, e=>{ wlSatu(); throw e; })
+  ]);
+  wlLangkah('Menyusun tampilan...');
   const ok = hasil[0];
   renderKpiCards();
   renderRiwayat();
