@@ -1696,11 +1696,11 @@ function parsePJUMFile(wb){
   });
   const lines=[];
   if(!rabAda) lines.push('• Isian "Biaya RAB" tidak ditemukan di sheet Laporan. Gunakan template PJUM terbaru.');
-  else if(!(rab>0)) lines.push('• Biaya RAB wajib diisi dengan angka lebih dari 0 (di bawah kolom Jumlah, pada baris "Biaya RAB").');
+  else if(!(rab>0)) lines.push('• Biaya RAB wajib diisi dengan angka lebih dari 0 (sel di samping tulisan "Biaya RAB").');
   Object.keys(per).forEach(k=>lines.push('• Kolom '+k+' kosong — baris Excel: '+ringkasBaris(per[k])));
   const kb=komBad.filter(x=>x.indexOf('__J__')!==0),jb=komBad.filter(x=>x.indexOf('__J__')===0).map(x=>x.slice(5));
   if(kb.length) lines.push('• Komponen Kegiatan tidak sesuai daftar (pilih dari dropdown) — '+kb.slice(0,10).join('; ')+(kb.length>10?' dan '+(kb.length-10)+' baris lain':''));
-  if(jb.length) lines.push('• Jumlah tidak terbaca sebagai angka positif — baris '+jb.slice(0,10).join('; ')+(jb.length>10?' dan '+(jb.length-10)+' baris lain':''));
+  if(jb.length) lines.push('• Jumlah harus angka lebih dari 0 (nol atau bukan angka ditolak) — baris '+jb.slice(0,10).join('; ')+(jb.length>10?' dan '+(jb.length-10)+' baris lain':''));
   if(lines.length) return {error:lines.join('\n')};
   const first=items[0];
   return {
@@ -1798,8 +1798,9 @@ function parseBenefFile(wb){
     return {error:parts.join(' | ')+' — sesuaikan dengan template resmi'};
   }
   const semuaBaris=XLSX.utils.sheet_to_json(ws,{header:1,defval:null,raw:true});
-  const tglColIdx=headersNorm.indexOf('tanggal kegiatan');
-  const idxKec=headersNorm.indexOf('kecamatan'),idxKab=headersNorm.indexOf('kabupaten'),idxPar=headersNorm.indexOf('paroki'),idxDesa=headersNorm.indexOf('desa/kelurahan');
+  const idxH=n=>headersNorm.findIndex(h=>h.toLowerCase()===n);
+  const tglColIdx=idxH('tanggal kegiatan');
+  const idxKec=idxH('kecamatan'),idxKab=idxH('kabupaten'),idxPar=idxH('paroki'),idxDesa=idxH('desa/kelurahan');
   const turunan=[idxKec,idxKab,idxPar];
   const rowsRaw=[],nomorExcel=[];
   semuaBaris.forEach(function(r,i){
