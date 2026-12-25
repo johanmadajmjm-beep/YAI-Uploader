@@ -529,6 +529,20 @@ td{font-size:12.5px;}
 .edit-table input:focus,.edit-table select:focus{border-color:var(--orange);box-shadow:var(--ring);}
 .edit-table input.bad,.edit-table select.bad{border-color:var(--miss);background:var(--miss-bg);}
 .edit-table input[readonly]{background:#EEF4F6;color:var(--ink-2);cursor:default;}
+
+/* ===== Rapikan modal edit ===== */
+#editOverlay .modal-scroll{overflow-x:hidden;}
+#editOverlay .modal-box{min-width:0;}
+.pj-fields .field{min-width:0;}
+.pj-fields input{width:100%;min-width:0;}
+@media (max-width:1100px){.pj-fields{grid-template-columns:1fr 1fr;}.pj-keg{grid-column:1/-1;}}
+@media (max-width:640px){#editOverlay{padding:6px;}#editOverlay .modal-scroll{padding:14px;}#editOverlay .modal-head,#editOverlay .modal-foot{padding:12px 14px;}.pj-sum{gap:10px 16px;}}
+.edit-table-wrap{background:#fff;}
+.edit-table tbody tr:nth-child(even) td{background:#FBFAF7;}
+.edit-table tbody tr:hover td{background:#F1F8FA;}
+.edit-table select{padding-right:6px;text-overflow:ellipsis;}
+.edit-table td.rn{position:sticky;left:0;background:inherit;z-index:1;}
+.modal-foot .btn-modal-primary,.modal-foot .btn-modal-secondary{padding:12px;font-size:13.5px;}
 </style>
 </head>
 <body>
