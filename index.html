@@ -543,6 +543,12 @@ td{font-size:12.5px;}
 .edit-table select{padding-right:6px;text-overflow:ellipsis;}
 .edit-table td.rn{position:sticky;left:0;background:inherit;z-index:1;}
 .modal-foot .btn-modal-primary,.modal-foot .btn-modal-secondary{padding:12px;font-size:13.5px;}
+
+/* ===== Tab di atas, upload hanya di Status Laporan ===== */
+.main-tabs{margin:0 0 24px;}
+.mt-tab{outline:none;}
+.mt-tab:focus-visible{outline:2px solid var(--orange);outline-offset:-2px;}
+#tp-status .section-title:first-child{margin-top:0;}
 </style>
 </head>
 <body>
@@ -721,7 +727,15 @@ td{font-size:12.5px;}
 
   <div class="body-pad">
 
-    <div class="section-title"><span class="si"><svg class="ic" viewBox="0 0 24 24"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg></span> Upload PJUM dan data Benef</div>
+    <div class="main-tabs" id="mainTabs" role="tablist">
+      <button type="button" class="mt-tab active" data-tab="status" role="tab">Status Laporan</button>
+      <button type="button" class="mt-tab" data-tab="berkas" role="tab">Berkas Bernomor</button>
+      <button type="button" class="mt-tab" data-tab="riwayat" role="tab">Riwayat Laporan Terkirim</button>
+      <button type="button" class="mt-tab" data-tab="template" role="tab">Template</button>
+      <button type="button" class="mt-tab" data-tab="panduan" role="tab">Panduan</button>
+    </div>
+    <div class="tab-panel active" id="tp-status">
+<div class="section-title"><span class="si"><svg class="ic" viewBox="0 0 24 24"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg></span> Upload PJUM dan data Benef</div>
     <div class="upload-grid">
       <div class="upload-col">
         <div class="upload-card pjum">
@@ -762,14 +776,7 @@ td{font-size:12.5px;}
 
     <div class="pasangan-info" id="pasanganInfo" style="margin:12px 0 18px;"></div>
 
-    <div class="main-tabs" id="mainTabs" role="tablist">
-      <button type="button" class="mt-tab active" data-tab="status" role="tab">Status Laporan</button>
-      <button type="button" class="mt-tab" data-tab="berkas" role="tab">Berkas Bernomor</button>
-      <button type="button" class="mt-tab" data-tab="riwayat" role="tab">Riwayat Laporan Terkirim</button>
-      <button type="button" class="mt-tab" data-tab="template" role="tab">Template</button>
-      <button type="button" class="mt-tab" data-tab="panduan" role="tab">Panduan</button>
-    </div>
-    <div class="tab-panel active" id="tp-status">
+    
     <div class="section-title"><span class="si"><svg class="ic" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span> Status Laporan</div>
     <div class="kpi-row" id="kpiStatus"></div>
     </div>
