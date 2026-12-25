@@ -1650,14 +1650,14 @@ function renderRiwayatLokal(){
   const benef = dedupLog(SUBMISSION_LOG.filter(l=>l.staf===CURRENT_STAF && l.jenis==='Benef'));
 
   document.getElementById('logPjumBody').innerHTML = pjum.length
-    ? pjum.map(l=>`<tr class="clickable" data-jenis="PJUM" data-file="${l.file}">
-        <td><div class="kg">${l.kegiatan||l.file}</div></td><td class="nw">${l.tgl}</td><td>${statusPill(l.gsheet)}</td><td>${statusPill(l.drive)}</td>
+    ? pjum.map(l=>`<tr class="clickable" data-jenis="PJUM" data-file="${escHtml(l.file)}">
+        <td><div class="kg">${escHtml(l.kegiatan||l.file)}</div></td><td class="nw">${escHtml(l.tgl)}</td><td>${statusPill(l.gsheet)}</td><td>${statusPill(l.drive)}</td>
       </tr>`).join('')
     : `<tr><td colspan="4"><div class="empty-state">${ICON_INBOX}<div class="txt">Belum ada laporan PJUM.</div></div></td></tr>`;
 
   document.getElementById('logBenefBody').innerHTML = benef.length
-    ? benef.map(l=>`<tr class="clickable" data-jenis="Benef" data-file="${l.file}">
-        <td><div class="kg">${l.kegiatan||l.file}</div></td><td class="nw">${l.tgl}</td><td>${statusPill(l.gsheet)}</td><td>${statusPill(l.drive)}</td>
+    ? benef.map(l=>`<tr class="clickable" data-jenis="Benef" data-file="${escHtml(l.file)}">
+        <td><div class="kg">${escHtml(l.kegiatan||l.file)}</div></td><td class="nw">${escHtml(l.tgl)}</td><td>${statusPill(l.gsheet)}</td><td>${statusPill(l.drive)}</td>
       </tr>`).join('')
     : `<tr><td colspan="4"><div class="empty-state">${ICON_INBOX}<div class="txt">Belum ada laporan Benef.</div></div></td></tr>`;
 
@@ -2120,15 +2120,15 @@ function renderBerkasBernomor(){
 
   function buatItem(b){
     const cached = !!berkasB64Cache[b.nama];
-    return `<div class="berkas-item" data-nama="${b.nama}">
+    return `<div class="berkas-item" data-nama="${escHtml(b.nama)}">
       <div class="berkas-icon"><svg class="ic" style="width:14px;height:14px;" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
       <div class="berkas-info">
-        <div class="berkas-nama" title="${b.nama}">${b.nama}</div>
-        <div class="berkas-meta">${b.tglWaktu||b.tgl}${cached?' · siap unduh':' · diambil dari Drive'}</div>
+        <div class="berkas-nama" title="${escHtml(b.nama)}">${escHtml(b.nama)}</div>
+        <div class="berkas-meta">${escHtml(b.tglWaktu||b.tgl)}${cached?' · siap unduh':' · diambil dari Drive'}</div>
       </div>
       <div class="berkas-actions">
-        <button class="btn-unduh-berkas" data-nama="${b.nama}">Unduh</button>
-        ${b.server ? '' : `<button class="btn-hapus-berkas" data-nama="${b.nama}" title="Hapus dari daftar">✕</button>`}
+        <button class="btn-unduh-berkas" data-nama="${escHtml(b.nama)}">Unduh</button>
+        ${b.server ? '' : `<button class="btn-hapus-berkas" data-nama="${escHtml(b.nama)}" title="Hapus dari daftar">✕</button>`}
       </div>
     </div>`;
   }
@@ -2382,7 +2382,7 @@ function renderFileList(jenis){
   const items=pending[jenis];
   container.innerHTML=items.map((it,i)=>
     `<div class="file-row ${it.valid?'':'bad'}">
-      <span class="fn">${it.fileName}</span>
+      <span class="fn">${escHtml(it.fileName)}</span>
       <span class="fstatus ${it.valid?'ok':'bad'}">${it.valid?'✓':'✗ '+ringkasErr(it.error)}</span>
       <span class="fremove" data-jenis="${jenis}" data-idx="${i}">✕</span>
     </div>`).join('');
@@ -2806,7 +2806,7 @@ async function openEditModal(jenis,fileName){
   try{
     const res=await fetch(`${GAS_URL}?action=getDetail&jenis=${jenis}&fileName=${encodeURIComponent(fileName)}`,{redirect:'follow'});
     const json=await res.json();
-    if(json.error){editScroll.innerHTML=`<div class="modal-loading">${json.error}</div>`;return;}
+    if(json.error){editScroll.innerHTML=`<div class="modal-loading">${escHtml(json.error)}</div>`;return;}
     currentEdit={jenis,fileName,data:json};
     if(jenis==='PJUM') renderPjumEditor(json); else renderBenefEditor(json);
     btnEditSave.disabled=false;
