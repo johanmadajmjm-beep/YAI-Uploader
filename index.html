@@ -1661,6 +1661,45 @@ async function cekDuplikat(jenis,parsed,idLaporan){
   }catch(e){return null;}
 }
 
+/* ============ CEK NAMA STAF & PROGRAM (25 Des 2026) ============ */
+/* Nama staf dan program di berkas harus ada di tab Daftar_Valid (server yang menentukan). Berkas yang tidak sesuai ditolak sebelum diunggah. */
+function pasanganUntukValid(jenis,parsed){
+  const seen={},out=[];
+  const tambah=function(staf,proyek,teks){
+    const t=/keswa/i.test(String(proyek||''))?String(teks||'').slice(0,200):'';
+    const k=[staf,proyek,t].join('\u0001');
+    if(seen[k])return;
+    seen[k]=1;
+    out.push({staf:String(staf||''),proyek:String(proyek||''),teks:t});
+  };
+  if(jenis==='Benef'){
+    const h=(parsed.raw&&parsed.raw.headers)||[];
+    const rows=(parsed.raw&&parsed.raw.rows)||[];
+    const norm=function(s){return String(s||'').replace(/\s+/g,' ').trim().toLowerCase();};
+    const cari=function(n){return h.findIndex(function(x){return norm(x)===n;});};
+    const ip=cari('program pendukung'),is=cari('nama staf'),ik=cari('kegiatan terkait benef'),inm=cari('nama benef');
+    rows.forEach(function(r){
+      if(!(inm>-1&&r[inm])||!(ip>-1&&r[ip]))return;
+      tambah(is>-1?r[is]:'',r[ip],ik>-1?r[ik]:'');
+    });
+  } else {
+    ((parsed.raw&&parsed.raw.items)||[]).forEach(function(it){
+      tambah(it.staf,it.proyek,(it.kegiatan||'')+' '+(it.keterangan||''));
+    });
+  }
+  return out;
+}
+
+async function cekValidKeServer(jenis,parsed){
+  try{
+    const res=await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},redirect:'follow',
+      body:JSON.stringify({action:'cekValid',jenis:jenis,pasangan:pasanganUntukValid(jenis,parsed)})});
+    const j=await res.json();
+    if(!j||typeof j.ok!=='boolean')return null;
+    return j;
+  }catch(e){return null;}
+}
+
 function buangBarisDuplikat(jenis,parsed,idx){
   const buang=new Set(idx);
   if(jenis==='Benef') parsed.raw.rows=parsed.raw.rows.filter(function(r,i){return !buang.has(i);});
@@ -2014,6 +2053,21 @@ async function kirimBatch(jenis){
     const filePct1=((i+1)/valid.length)*100;
 
     setProgress(filePct0,it.fileName,`File ${i+1} / ${valid.length}`,'Memeriksa data yang sudah ada...');
+    setProgress(filePct0,it.fileName,`File ${i+1} / ${valid.length}`,'Memeriksa nama staf dan program...');
+    const val=await cekValidKeServer(jenis,it.parsed);
+    if(!val){
+      gagalCek.push(it.fileName);
+      setProgress(filePct1,it.fileName,`File ${i+1} / ${valid.length}`,'Gagal: pemeriksaan nama staf/program tidak berhasil');
+      continue;
+    }
+    if(!val.ok){
+      modal.classList.remove('show');
+      alert((val.error||'BERKAS DITOLAK. Nama staf atau program tidak ada di daftar resmi.')+'\n\nBerkas: '+it.fileName);
+      modal.classList.add('show');
+      dilewati.push(it.fileName);
+      setProgress(filePct1,it.fileName,`File ${i+1} / ${valid.length}`,'Ditolak: nama staf/program tidak sesuai daftar');
+      continue;
+    }
 
     const idFile=idDariNamaFileClient(it.fileName);
     const cek=await cekLaporanKeServer(jenis,idFile);
