@@ -498,6 +498,37 @@ th{font-size:10.5px;}
 td{font-size:12.5px;}
 .file-row{font-size:12.5px;padding:9px 12px;}
 @media (max-width:760px){.body-pad{padding:20px 16px 26px;}header.top{padding:16px;}.mt-tab{flex:none;}.main-tabs{overflow-x:auto;flex-wrap:nowrap;}}
+
+/* ===== Modal preview dan edit: lebar penuh ===== */
+#editOverlay{padding:14px;}
+#editOverlay .modal-box{max-width:1280px;max-height:94vh;}
+#editOverlay[data-jenis=Benef] .modal-box{max-width:min(1900px,98vw);height:94vh;}
+#editOverlay .modal-head{padding:18px 26px;}
+#editOverlay .modal-head h3{font-size:16px;}
+#editOverlay .modal-head .sub{font-size:12px;}
+#editOverlay .modal-scroll{padding:20px 26px;}
+#editOverlay .modal-foot{padding:14px 26px;}
+.pj-fields{display:grid;grid-template-columns:2.4fr 1fr 1.2fr 1fr;gap:14px;margin-bottom:14px;}
+@media (max-width:800px){.pj-fields{grid-template-columns:1fr 1fr;}.pj-keg{grid-column:1/-1;}}
+.field input{font-size:13.5px;padding:10px 12px;}
+.field label .req{color:var(--miss);}
+.field input.bad{border-color:var(--miss);background:var(--miss-bg);}
+.pj-sum{display:flex;gap:22px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2);margin:0 0 12px;padding:10px 14px;background:var(--card-2);border:1px solid var(--line);border-radius:10px;}
+.pj-sum b{color:var(--ink);}
+.pj-sum b.neg{color:var(--miss);}
+.edit-info{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--muted);margin:0 0 12px;}
+.chip-ro{background:#EEF4F6;color:var(--ink-2);padding:3px 10px;border-radius:99px;font-size:11.5px;}
+.chip-bad{background:var(--miss-bg);color:var(--miss);padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:700;display:none;}
+.edit-err{background:var(--miss-bg);border:1px solid #F0C9C9;color:var(--miss);border-radius:10px;padding:10px 14px;font-size:12.5px;margin-bottom:14px;white-space:pre-line;line-height:1.6;}
+.edit-table-wrap.tall{max-height:calc(94vh - 290px);overflow:auto;}
+#editOverlay[data-jenis=Benef] .edit-table-wrap.tall{max-height:calc(94vh - 250px);}
+.edit-table th{position:sticky;top:0;z-index:2;font-size:10.5px;padding:10px 10px;box-shadow:0 1px 0 var(--line);}
+.edit-table td{padding:6px 7px;}
+.edit-table td.rn{color:var(--muted-2);font-size:11px;text-align:center;}
+.edit-table input,.edit-table select{width:100%;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:7px;font-size:13px;font-family:var(--font);background:#fff;outline:none;transition:border-color .15s,box-shadow .15s;}
+.edit-table input:focus,.edit-table select:focus{border-color:var(--orange);box-shadow:var(--ring);}
+.edit-table input.bad,.edit-table select.bad{border-color:var(--miss);background:var(--miss-bg);}
+.edit-table input[readonly]{background:#EEF4F6;color:var(--ink-2);cursor:default;}
 </style>
 </head>
 <body>
@@ -2721,6 +2752,7 @@ async function openEditModal(jenis,fileName){
   editSub.textContent=fileName;
   editScroll.innerHTML=`<div class="modal-loading">Menyiapkan data…</div>`;
   btnEditSave.disabled=true;
+  editOverlay.dataset.jenis=jenis;
   editOverlay.classList.add('show');
   try{
     const res=await fetch(`${GAS_URL}?action=getDetail&jenis=${jenis}&fileName=${encodeURIComponent(fileName)}`,{redirect:'follow'});
@@ -2734,79 +2766,268 @@ async function openEditModal(jenis,fileName){
   }
 }
 
+const EDIT_LIST={
+  jk:['L','P'],
+  usia:['Dewasa','Anak-anak','Lansia'],
+  dis:['Ya','Tidak'],
+  kat:["Akademisi / Peneliti","Anak Gizi Kurang","Anak Stunting","Anak-anak","Badan Permusyawaratan Desa (BPD)","Calon Anggota Kelompok","Calon Rohaniwan","Enumerator / Surveyor","Fasilitator / Pendamping Program","Ibu Hamil Risiko Gizi","Ibu Rumah Tangga","Instansi / Dinas Pemerintah","Kader Masyarakat","Kelompok / Forum Masyarakat","Kelompok Rentan","Kelompok Tani / Petani","Kelompok Wisata","Keluarga / Anggota Rumah Tangga","Keluarga Penerima Manfaat","Keluarga Penyandang Disabilitas","Ketua RT / RW","Lembaga Keuangan / Koperasi","Local Champion","LSM / NGO","Mahasiswa","Masyarakat Peduli","Masyarakat Umum (Non-Disabilitas)","Media / Jurnalis","Narasumber","Orang Muda Katolik","Orang Tua Anak Stunting","Orang Tua Balita","Organisasi Disabilitas","Pekerja Sosial","Pelaku Usaha / Pedagang","Pemerintah Desa","Pemerintah Kecamatan","Pemerintah Kelurahan","Pemuda","Pengasuh / Caregiver","Pengelola Program Keswa","Pengurus Gereja / Pastoral","Pengurus Organisasi","Penyandang Disabilitas","Penyandang Disabilitas Psikososial","Penyuluh Agama","Penyuluh Pertanian","Peserta Kegiatan","PKK","Rohaniwan / Biarawan","Satgas Stunting","Siswa / Pelajar","Staf / Operator","Staf Lembaga / NGO","Tenaga Kesehatan","Tenaga Pendidik","Tenaga Pendukung / Logistik","Tenaga Pendukung Disabilitas","TNI / Polri","Tokoh Agama","Tokoh Masyarakat","Tokoh Pemuda","Tokoh Perempuan","Umat / Jemaat"],
+  benefit:["Barang/Benda","Keterampilan","Keterampilan dan Benda","Keterampilan dan Uang","Kunjungan (Monitoring, koordinasi kerja)","Motivasi","Pengetahuan","Uang"]
+};
+const escE=function(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');};
+const p2=function(n){return String(n).length<2?'0'+n:String(n);};
+function tglIso(v){
+  const s=String(v==null?'':v).trim();
+  let m=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
+  if(m) return m[1]+'-'+p2(m[2])+'-'+p2(m[3]);
+  m=/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/.exec(s);
+  if(m) return m[3]+'-'+p2(m[2])+'-'+p2(m[1]);
+  return s;
+}
+function akhirBulanIso(){
+  const n=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Makassar'}));
+  const y=n.getFullYear(),mo=n.getMonth()+1;
+  return y+'-'+p2(mo)+'-'+p2(new Date(y,mo,0).getDate());
+}
+function showEditErr(msg){
+  let b=document.getElementById('editErr');
+  if(!msg){ if(b) b.remove(); return; }
+  if(!b){ b=document.createElement('div'); b.id='editErr'; b.className='edit-err'; editScroll.insertBefore(b,editScroll.firstChild); }
+  b.textContent=msg;
+  editScroll.scrollTop=0;
+}
+
 function renderPjumEditor(d){
-  editScroll.innerHTML=`
-    <div class="field-row">
-      <div class="field"><label>Kegiatan</label><input id="fKegiatan" value="${d.kegiatan||''}"></div>
-      <div class="field"><label>Kode</label><input id="fKode" value="${d.kode||''}"></div>
-      <div class="field"><label>Proyek</label><input id="fProyek" value="${d.proyek||''}"></div>
-    </div>
-    <div class="edit-table-wrap"><table class="edit-table">
-      <thead><tr><th>Tanggal</th><th>Deskripsi/Item</th><th>Cost</th><th></th></tr></thead>
-      <tbody id="itemsBody"></tbody>
-    </table></div>
-    <button class="btn-add-row" id="btnAddItem">+ Tambah Item</button>`;
-  const renderItems=()=>{
-    document.getElementById('itemsBody').innerHTML=d.items.map((it,i)=>`<tr>
-      <td><input type="date" data-i="${i}" data-f="tanggal" value="${it.tanggal||''}"></td>
-      <td><input type="text" data-i="${i}" data-f="keterangan" value="${(it.keterangan||'').replace(/"/g,'&quot;')}"></td>
-      <td><input type="number" data-i="${i}" data-f="jumlah" value="${it.jumlah||0}"></td>
-      <td><button class="row-remove" data-i="${i}">✕</button></td>
-    </tr>`).join('');
-    document.querySelectorAll('#itemsBody input').forEach(inp=>{
-      inp.addEventListener('input',()=>{d.items[inp.dataset.i][inp.dataset.f]=inp.type==='number'?parseFloat(inp.value)||0:inp.value;});
+  const optKomp=function(sel){
+    const ok=KOMPONEN_RESMI.indexOf(sel)>-1;
+    return '<option value="">— pilih komponen —</option>'+
+      (sel&&!ok?'<option value="'+escE(sel)+'" selected>'+escE(sel)+' (tidak sesuai daftar)</option>':'')+
+      KOMPONEN_RESMI.map(function(k){return '<option value="'+escE(k)+'"'+(k===sel?' selected':'')+'>'+escE(k)+'</option>';}).join('');
+  };
+  editScroll.innerHTML=
+    '<div class="pj-fields">'+
+      '<div class="field pj-keg"><label>Kegiatan</label><input id="fKegiatan" value="'+escE(d.kegiatan)+'"></div>'+
+      '<div class="field"><label>Kode <span class="req">*</span></label><input id="fKode" value="'+escE(d.kode)+'"></div>'+
+      '<div class="field"><label>Proyek</label><input id="fProyek" value="'+escE(d.proyek)+'"></div>'+
+      '<div class="field"><label>Biaya RAB (Rp) <span class="req">*</span></label><input id="fRab" type="number" min="0" value="'+(d.rab>0?d.rab:'')+'" placeholder="wajib diisi"></div>'+
+    '</div>'+
+    '<div class="pj-sum" id="pjSum"></div>'+
+    '<div class="edit-table-wrap tall"><table class="edit-table" style="min-width:900px">'+
+      '<colgroup><col style="width:42px"><col style="width:160px"><col style="width:290px"><col><col style="width:160px"><col style="width:46px"></colgroup>'+
+      '<thead><tr><th>#</th><th>Tanggal</th><th>Komponen Kegiatan *</th><th>Deskripsi / Item</th><th>Cost (Rp)</th><th></th></tr></thead>'+
+      '<tbody id="itemsBody"></tbody></table></div>'+
+    '<button class="btn-add-row" id="btnAddItem">+ Tambah Item</button>';
+  const ringkas=function(){
+    const tot=d.items.reduce(function(s,it){return s+(Number(it.jumlah)||0);},0);
+    const rab=parseFloat(document.getElementById('fRab').value)||0;
+    const saldo=rab-tot;
+    document.getElementById('pjSum').innerHTML=
+      '<span>Jumlah item: <b>'+d.items.length+'</b></span>'+
+      '<span>Total biaya: <b>Rp '+tot.toLocaleString('id-ID')+'</b></span>'+
+      '<span>Biaya RAB: <b>Rp '+rab.toLocaleString('id-ID')+'</b></span>'+
+      '<span>Saldo: <b class="'+(saldo<0?'neg':'')+'">Rp '+saldo.toLocaleString('id-ID')+'</b></span>';
+  };
+  const renderItems=function(){
+    document.getElementById('itemsBody').innerHTML=d.items.map(function(it,i){return '<tr>'+
+      '<td class="rn">'+(i+1)+'</td>'+
+      '<td><input type="date" data-i="'+i+'" data-f="tanggal" value="'+escE(tglIso(it.tanggal))+'"></td>'+
+      '<td><select data-i="'+i+'" data-f="komponen">'+optKomp(it.komponen||'')+'</select></td>'+
+      '<td><input type="text" data-i="'+i+'" data-f="keterangan" value="'+escE(it.keterangan)+'"></td>'+
+      '<td><input type="number" min="0" data-i="'+i+'" data-f="jumlah" value="'+(it.jumlah||0)+'"></td>'+
+      '<td><button class="row-remove" data-i="'+i+'" title="Hapus baris">✕</button></td></tr>';}).join('');
+    document.querySelectorAll('#itemsBody input,#itemsBody select').forEach(function(inp){
+      const h=function(){
+        d.items[inp.dataset.i][inp.dataset.f]=inp.type==='number'?(parseFloat(inp.value)||0):inp.value;
+        inp.classList.remove('bad'); ringkas();
+      };
+      inp.addEventListener('input',h); inp.addEventListener('change',h);
     });
-    document.querySelectorAll('#itemsBody .row-remove').forEach(btn=>{
-      btn.addEventListener('click',()=>{d.items.splice(parseInt(btn.dataset.i),1);renderItems();});
+    document.querySelectorAll('#itemsBody .row-remove').forEach(function(btn){
+      btn.addEventListener('click',function(){d.items.splice(parseInt(btn.dataset.i),1);renderItems();});
     });
+    ringkas();
   };
   renderItems();
-  document.getElementById('btnAddItem').addEventListener('click',()=>{d.items.push({tanggal:'',keterangan:'',jumlah:0});renderItems();});
+  document.getElementById('fRab').addEventListener('input',function(){this.classList.remove('bad');ringkas();});
+  document.getElementById('fKode').addEventListener('input',function(){this.classList.remove('bad');});
+  document.getElementById('btnAddItem').addEventListener('click',function(){
+    const last=d.items[d.items.length-1]||{};
+    d.items.push({tanggal:last.tanggal||'',komponen:'',keterangan:'',jumlah:0});renderItems();
+  });
+}
+
+function validasiEditPjum(){
+  const pesan=[];
+  const fk=document.getElementById('fKode'),fr=document.getElementById('fRab');
+  fk.classList.remove('bad'); fr.classList.remove('bad');
+  if(!fk.value.trim()){fk.classList.add('bad');pesan.push('Kode kegiatan wajib diisi.');}
+  if(!(parseFloat(fr.value)>0)){fr.classList.add('bad');pesan.push('Biaya RAB wajib diisi (angka lebih dari 0).');}
+  const d=currentEdit.data;
+  if(!d.items.length) pesan.push('Minimal satu item pengeluaran.');
+  const kosong={tanggal:[],komponen:[],keterangan:[],jumlah:[]};
+  d.items.forEach(function(it,i){
+    const tr=document.querySelectorAll('#itemsBody tr')[i];
+    const tandai=function(f,salah){ const el=tr&&tr.querySelector('[data-f="'+f+'"]'); if(el) el.classList.toggle('bad',salah); if(salah) kosong[f].push(i+1); };
+    tandai('tanggal',!String(it.tanggal||'').trim());
+    tandai('komponen',KOMPONEN_RESMI.indexOf(it.komponen)<0);
+    tandai('keterangan',!String(it.keterangan||'').trim());
+    tandai('jumlah',!(Number(it.jumlah)>0));
+  });
+  if(kosong.tanggal.length) pesan.push('Tanggal kosong pada item ke-'+kosong.tanggal.slice(0,10).join(', ')+'.');
+  if(kosong.komponen.length) pesan.push('Komponen Kegiatan belum dipilih / tidak sesuai daftar pada item ke-'+kosong.komponen.slice(0,10).join(', ')+'.');
+  if(kosong.keterangan.length) pesan.push('Deskripsi item kosong pada item ke-'+kosong.keterangan.slice(0,10).join(', ')+'.');
+  if(kosong.jumlah.length) pesan.push('Cost harus lebih dari 0 pada item ke-'+kosong.jumlah.slice(0,10).join(', ')+'.');
+  return pesan.join('\n');
+}
+
+const BENEF_LEBAR={'nama benef':210,'kegiatan terkait benef':300,'kode kegiatan (*lihat rab)':150,'program pendukung':170,'nama staf':170,'jika lainnya, sebutkan':170,'benefit yang diperoleh':210,'kategori benef':230,'desa/kelurahan':210,'tanggal kegiatan':150,'kecamatan':140,'kabupaten':150,'paroki':140,'jenis kelamin':110,'kategori usia':130,'disabiltas':110,'disablitas':110,'usia':80};
+function jenisKolom(h){
+  const k=normKomp(h);
+  if(k==='jenis kelamin')return 'jk';
+  if(k==='kategori usia')return 'usia';
+  if(/^disab/.test(k))return 'dis';
+  if(k==='kategori benef')return 'kat';
+  if(/^benefit/.test(k))return 'benefit';
+  if(k==='tanggal kegiatan')return 'tgl';
+  if(k==='desa/kelurahan')return 'desa';
+  if(k==='kecamatan'||k==='kabupaten'||k==='paroki')return 'ro';
+  return 'txt';
 }
 
 function renderBenefEditor(d){
-  editScroll.innerHTML=`
-    <div class="edit-table-wrap"><table class="edit-table">
-      <thead><tr>${d.headers.map(h=>`<th>${h}</th>`).join('')}<th></th></tr></thead>
-      <tbody id="benefBody"></tbody>
-    </table></div>
-    <button class="btn-add-row" id="btnAddBenefRow">+ Tambah Baris</button>`;
-  const renderRows=()=>{
-    document.getElementById('benefBody').innerHTML=d.rows.map((row,ri)=>`<tr>
-      ${row.map((v,ci)=>`<td><input data-r="${ri}" data-c="${ci}" value="${(v??'').toString().replace(/"/g,'&quot;')}"></td>`).join('')}
-      <td><button class="row-remove" data-r="${ri}">✕</button></td>
-    </tr>`).join('');
-    document.querySelectorAll('#benefBody input').forEach(inp=>{
-      inp.addEventListener('input',()=>{d.rows[inp.dataset.r][inp.dataset.c]=inp.value;});
-    });
-    document.querySelectorAll('#benefBody .row-remove').forEach(btn=>{
-      btn.addEventListener('click',()=>{d.rows.splice(parseInt(btn.dataset.r),1);renderRows();});
-    });
+  const H=d.headers, jn=H.map(jenisKolom);
+  const wajib=H.map(function(h){return BENEF_ROW_REQUIRED.some(function(r){return normKomp(r)===normKomp(h);});});
+  const iDesa=jn.indexOf('desa');
+  const iKec=H.findIndex(function(h){return normKomp(h)==='kecamatan';});
+  const iKab=H.findIndex(function(h){return normKomp(h)==='kabupaten';});
+  const iPar=H.findIndex(function(h){return normKomp(h)==='paroki';});
+  const iTgl=jn.indexOf('tgl');
+  const maxTgl=akhirBulanIso();
+  if(iTgl>-1) d.rows.forEach(function(r){r[iTgl]=tglIso(r[iTgl]);});
+  const labels=Object.keys(WIL_LABEL).map(function(k){return WIL_LABEL[k].label;}).sort();
+  const lebar=H.map(function(h){return BENEF_LEBAR[normKomp(h)]||150;});
+  const total=lebar.reduce(function(a,b){return a+b;},0)+90;
+  const opsi=function(jenis,v){
+    const arr=EDIT_LIST[jenis], ada=!v||arr.indexOf(v)>-1;
+    return '<option value=""></option>'+(ada?'':'<option value="'+escE(v)+'" selected>'+escE(v)+' (tidak sesuai daftar)</option>')+
+      arr.map(function(o){return '<option value="'+escE(o)+'"'+(o===v?' selected':'')+'>'+escE(o)+'</option>';}).join('');
   };
+  editScroll.innerHTML=
+    '<datalist id="dlDesa">'+labels.map(function(l){return '<option value="'+escE(l)+'">';}).join('')+'</datalist>'+
+    '<div class="edit-info"><span><b id="bnCount"></b> baris</span><span class="chip-ro">Kecamatan, Kabupaten, Paroki terisi otomatis dari Desa</span><span class="chip-bad" id="bnBad"></span></div>'+
+    '<div class="edit-table-wrap tall"><table class="edit-table" style="min-width:'+total+'px;table-layout:fixed">'+
+      '<colgroup><col style="width:42px">'+lebar.map(function(w){return '<col style="width:'+w+'px">';}).join('')+'<col style="width:46px"></colgroup>'+
+      '<thead><tr><th>#</th>'+H.map(function(h,ci){return '<th>'+escE(h)+(wajib[ci]?' *':'')+'</th>';}).join('')+'<th></th></tr></thead>'+
+      '<tbody id="benefBody"></tbody></table></div>'+
+    '<button class="btn-add-row" id="btnAddBenefRow">+ Tambah Baris</button>';
+  const cekSel=function(ri,ci){
+    const v=d.rows[ri][ci], s=String(v==null?'':v).trim(), j=jn[ci];
+    if(j==='ro') return false;
+    if(wajib[ci]&&!s) return true;
+    if(!s) return false;
+    if(j==='tgl') return !/^\d{4}-\d{2}-\d{2}$/.test(s)||s>maxTgl;
+    if(j==='desa'){const c=cariDesa(s);return !(c&&c.e);}
+    if(j==='jk'||j==='usia'||j==='dis'||j==='kat'||j==='benefit') return EDIT_LIST[j].indexOf(s)<0;
+    return false;
+  };
+  const hitungBad=function(){
+    let n=0;
+    document.querySelectorAll('#benefBody [data-c]').forEach(function(el){if(el.classList.contains('bad'))n++;});
+    const e=document.getElementById('bnBad'); e.textContent=n?n+' sel perlu diperbaiki (merah)':'';
+    e.style.display=n?'':'none';
+    document.getElementById('bnCount').textContent=d.rows.length;
+  };
+  const isiWilayah=function(ri){
+    if(iDesa<0) return;
+    const c=cariDesa(d.rows[ri][iDesa]), e=c&&c.e;
+    const set=function(ci,v){ if(ci<0) return; d.rows[ri][ci]=v||''; const el=document.querySelector('#benefBody [data-r="'+ri+'"][data-c="'+ci+'"]'); if(el) el.value=v||''; };
+    set(iKec,e?e.kec:''); set(iKab,e?e.kab:''); set(iPar,e?e.par:'');
+  };
+  const renderRows=function(){
+    document.getElementById('benefBody').innerHTML=d.rows.map(function(row,ri){
+      return '<tr><td class="rn">'+(ri+1)+'</td>'+row.map(function(v,ci){
+        const j=jn[ci], val=v==null?'':String(v), at='data-r="'+ri+'" data-c="'+ci+'"';
+        let h;
+        if(j==='jk'||j==='usia'||j==='dis'||j==='kat'||j==='benefit') h='<select '+at+'>'+opsi(j,val)+'</select>';
+        else if(j==='tgl') h='<input type="date" '+at+' max="'+maxTgl+'" value="'+escE(val)+'">';
+        else if(j==='desa') h='<input '+at+' list="dlDesa" placeholder="ketik / pilih desa" value="'+escE(val)+'">';
+        else if(j==='ro') h='<input '+at+' readonly tabindex="-1" value="'+escE(val)+'">';
+        else h='<input '+at+' value="'+escE(val)+'">';
+        return '<td>'+h+'</td>';
+      }).join('')+'<td><button class="row-remove" data-r="'+ri+'" title="Hapus baris">✕</button></td></tr>';
+    }).join('');
+    document.querySelectorAll('#benefBody [data-c]').forEach(function(el){
+      const ri=+el.dataset.r, ci=+el.dataset.c;
+      el.classList.toggle('bad',cekSel(ri,ci));
+      const h=function(){
+        d.rows[ri][ci]=el.value;
+        if(jn[ci]==='desa') isiWilayah(ri);
+        el.classList.toggle('bad',cekSel(ri,ci));
+        hitungBad();
+      };
+      el.addEventListener('input',h); el.addEventListener('change',h);
+    });
+    document.querySelectorAll('#benefBody .row-remove').forEach(function(btn){
+      btn.addEventListener('click',function(){d.rows.splice(parseInt(btn.dataset.r),1);renderRows();});
+    });
+    hitungBad();
+  };
+  /* rapikan wilayah baris lama dari nama desa yang valid */
+  if(iDesa>-1) d.rows.forEach(function(r,ri){const c=cariDesa(r[iDesa]); if(c&&c.e){ if(iKec>-1)r[iKec]=c.e.kec; if(iKab>-1)r[iKab]=c.e.kab; if(iPar>-1)r[iPar]=c.e.par||''; }});
   renderRows();
-  document.getElementById('btnAddBenefRow').addEventListener('click',()=>{d.rows.push(d.headers.map(()=>''));renderRows();});
+  document.getElementById('btnAddBenefRow').addEventListener('click',function(){
+    const baru=d.headers.map(function(){return '';});
+    const last=d.rows[d.rows.length-1];
+    if(last){ ['kegiatan terkait benef','kode kegiatan (*lihat rab)','tanggal kegiatan','program pendukung','nama staf'].forEach(function(n){const ci=H.findIndex(function(h){return normKomp(h)===n;}); if(ci>-1) baru[ci]=last[ci];}); }
+    d.rows.push(baru); renderRows();
+    const tb=document.querySelector('.edit-table-wrap'); if(tb) tb.scrollTop=tb.scrollHeight;
+  });
+  window.__benefCek=function(){
+    const H2=H, pesan=[], kosong={}, salah={tgl:[],desa:[],daftar:[]};
+    d.rows.forEach(function(r,ri){
+      H2.forEach(function(h,ci){
+        if(!cekSel(ri,ci)) return;
+        const s=String(r[ci]==null?'':r[ci]).trim();
+        if(!s){(kosong[h]=kosong[h]||[]).push(ri+1);}
+        else if(jn[ci]==='tgl') salah.tgl.push(ri+1);
+        else if(jn[ci]==='desa') salah.desa.push(ri+1);
+        else salah.daftar.push(ri+1);
+      });
+    });
+    Object.keys(kosong).forEach(function(h){pesan.push('Kolom "'+h+'" kosong pada baris ke-'+kosong[h].slice(0,10).join(', ')+(kosong[h].length>10?' dst.':'')+'.');});
+    if(salah.tgl.length) pesan.push('Tanggal Kegiatan tidak valid atau melewati bulan berjalan pada baris ke-'+salah.tgl.slice(0,10).join(', ')+'.');
+    if(salah.desa.length) pesan.push('Desa/Kelurahan tidak ada di daftar pada baris ke-'+salah.desa.slice(0,10).join(', ')+' (pilih dari saran yang muncul).');
+    if(salah.daftar.length) pesan.push('Ada isian yang tidak sesuai daftar pilihan pada baris ke-'+Array.from(new Set(salah.daftar)).slice(0,10).join(', ')+'.');
+    return pesan.join('\n');
+  };
 }
 
 btnEditSave.addEventListener('click',async()=>{
   if(!currentEdit) return;
+  const {jenis,fileName,data}=currentEdit;
+  showEditErr('');
+  const galat=jenis==='PJUM'?validasiEditPjum():(window.__benefCek?window.__benefCek():'');
+  if(galat){ showEditErr('Perbaiki dulu sebelum menyimpan:\n'+galat); return; }
   btnEditSave.disabled=true;
   btnEditSave.textContent='Menyimpan...';
-  const {jenis,fileName,data}=currentEdit;
   try{
     let body;
     if(jenis==='PJUM'){
       body={action:'updatePJUM',fileName,staf:CURRENT_STAF,
             kegiatan:document.getElementById('fKegiatan').value,
             kode:document.getElementById('fKode').value,
-            proyek:document.getElementById('fProyek').value,items:data.items};
+            proyek:document.getElementById('fProyek').value,
+            rab:parseFloat(document.getElementById('fRab').value)||0,items:data.items};
     } else {
       body={action:'updateBenef',fileName,staf:CURRENT_STAF,headers:data.headers,rows:data.rows};
     }
     const res=await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},redirect:'follow',body:JSON.stringify(body)});
     const json=await res.json();
     if(json.error){
-      showToast(json.error);
-    } else if(json.gsheet==='ok'&&json.drive==='ok'){
+      showEditErr(String(json.error));
+      showToast('Perubahan belum tersimpan, periksa pesan di atas');
+      return;
+    }
+    if(json.gsheet==='ok'&&json.drive==='ok'){
       showToast(json.savedAs?`Tersimpan — file baru: ${json.savedAs}`:'Perubahan tersimpan');
     } else {
       showToast(`Simpan sebagian gagal — Gsheet:${json.gsheet}, Gdrive:${json.drive}`);
@@ -2815,7 +3036,7 @@ btnEditSave.addEventListener('click',async()=>{
     renderKpiCards();
     renderRiwayat();
     renderStatus();
-  }catch(err){showToast('Gagal menyimpan perubahan.');}
+  }catch(err){showEditErr('Gagal menyimpan perubahan. Periksa koneksi lalu coba lagi.');}
   finally{btnEditSave.disabled=false;btnEditSave.textContent='Simpan';}
 });
 
