@@ -657,7 +657,7 @@ td{font-size:12.5px;}
       <div class="login-logo-text"><h2>AppWeb Staf</h2><p>Yayasan Ayo Indonesia</p></div>
     </div>
     <div class="login-title" id="loginTitle">Selamat Datang</div>
-    <div class="login-sub" id="loginSub">Pilih nama kamu untuk melanjutkan</div>
+    <div class="login-sub" id="loginSub">Pilih nama dan masukkan sandi kamu</div>
 
     <form id="loginForm" autocomplete="on" novalidate>
     <input type="text" id="inputUser" name="username" class="sr-only-user" autocomplete="username" tabindex="-1" aria-hidden="true">
@@ -668,7 +668,7 @@ td{font-size:12.5px;}
     </div>
 
     <!-- Field sandi (muncul setelah nama dipilih & dicek ke server) -->
-    <div class="login-field" id="fieldSandi" style="display:none;">
+    <div class="login-field" id="fieldSandi">
       <label id="labelSandi">Sandi</label>
       <div class="pw-wrap"><input type="password" id="inputSandi" name="password" placeholder="Masukkan sandi" autocomplete="current-password"><button type="button" class="pw-eye" data-for="inputSandi" aria-label="Tampilkan sandi" title="Tampilkan sandi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
     </div>
@@ -682,7 +682,7 @@ td{font-size:12.5px;}
 
     <button type="submit" class="btn-login" id="btnMasuk">
       <svg class="ic" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-      <span id="btnMasukLabel">Lanjut</span>
+      <span id="btnMasukLabel">Masuk</span>
     </button>
     </form>
 
@@ -1188,12 +1188,14 @@ function resetLoginUI(){
   const uEl = document.getElementById('inputUser'); if(uEl) uEl.value = '';
   elSandi().setAttribute('autocomplete','current-password');
   [['inputSandi'],['inputSandi2']].forEach(a=>{ const i = document.getElementById(a[0]); if(i && i.type !== 'password'){ const b = document.querySelector('.pw-eye[data-for="'+a[0]+'"]'); if(b) b.click(); } });
-  elFieldSandi().style.display = 'none';
+  elFieldSandi().style.display = 'flex';
   elFieldSandi2().style.display = 'none';
   elLupa().style.display = 'none';
+  document.getElementById('labelSandi').textContent = 'Sandi';
+  elSandi().placeholder = 'Masukkan sandi';
   elTitle().textContent = 'Selamat Datang';
-  elSub().textContent = 'Pilih nama kamu untuk melanjutkan';
-  elBtnLbl().textContent = 'Lanjut';
+  elSub().textContent = 'Pilih nama dan masukkan sandi kamu';
+  elBtnLbl().textContent = 'Masuk';
   clearErr();
 }
 
@@ -1233,6 +1235,9 @@ elNama().addEventListener('change', ()=>{
   clearErr();
   elNama().classList.remove('error');
   if(LOGIN_STAGE !== 'pilihNama') resetLoginUI();
+  LOGIN_STAF = elNama().value.trim();
+  const uEl = document.getElementById('inputUser'); if(uEl) uEl.value = LOGIN_STAF;
+  elLupa().style.display = LOGIN_STAF ? 'block' : 'none';
 });
 
 document.getElementById('loginForm').addEventListener('submit', e=>{
@@ -1289,28 +1294,20 @@ async function tahapPilihNama(){
 
   if(!info || info.error){
     showErr('Gagal menghubungi server. Coba lagi.');
-    elBtnLbl().textContent = 'Lanjut';
+    elBtnLbl().textContent = 'Masuk';
     return;
   }
 
-  elNama().disabled = true;   /* kunci pilihan nama saat masuk tahap sandi */
-
   if(info.sudahAda && !info.resetDiminta){
-    /* Sudah punya sandi → minta masukkan sandi */
+    /* Sudah punya sandi → langsung verifikasi sandi yang diketik */
     LOGIN_STAGE = 'isiSandi';
-    elTitle().textContent = 'Masuk sebagai ' + val;
-    elSub().textContent = 'Masukkan sandi kamu';
-    document.getElementById('labelSandi').textContent = 'Sandi';
-    elSandi().placeholder = 'Masukkan sandi';
-    elSandi().setAttribute('autocomplete','current-password');
-    elFieldSandi().style.display = 'flex';
-    elFieldSandi2().style.display = 'none';
-    elLupa().style.display = 'block';
-    elBtnLbl().textContent = 'Masuk';
-    elSandi().focus();
+    await tahapIsiSandi();
+    return;
   } else {
     /* Belum punya sandi (atau reset disetujui) → buat sandi baru */
     LOGIN_STAGE = 'buatSandi';
+    elNama().disabled = true;
+    elSandi().value = '';
     elTitle().textContent = 'Buat Sandi';
     elSub().textContent = info.resetDiminta
       ? 'Sandi kamu sudah direset. Silakan buat sandi baru.'
@@ -1362,7 +1359,7 @@ async function tahapBuatSandi(){
 /* Tahap 2b: verifikasi sandi yang sudah ada */
 async function tahapIsiSandi(){
   const s = elSandi().value;
-  if(!s){ showErr('Masukkan sandi.'); elSandi().focus(); return; }
+  if(!s){ showErr('Masukkan sandi.'); LOGIN_STAGE = 'pilihNama'; elBtnLbl().textContent = 'Masuk'; elSandi().focus(); return; }
   clearErr();
 
   const btn = document.getElementById('btnMasuk');
@@ -1381,6 +1378,7 @@ async function tahapIsiSandi(){
       loginBerhasil(LOGIN_STAF, json.token);
     } else {
       showErr(json.error || 'Sandi salah.');
+      LOGIN_STAGE = 'pilihNama';
       elSandi().value = '';
       elSandi().focus();
       elBtnLbl().textContent = 'Masuk';
@@ -1388,6 +1386,7 @@ async function tahapIsiSandi(){
   }catch(e){
     btn.disabled = false;
     showErr('Gagal menghubungi server. Coba lagi.');
+    LOGIN_STAGE = 'pilihNama';
     elBtnLbl().textContent = 'Masuk';
   }
 }
