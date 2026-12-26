@@ -1305,23 +1305,9 @@ async function tahapPilihNama(){
     await tahapIsiSandi();
     return;
   } else {
-    /* Belum punya sandi (atau reset disetujui) → buat sandi baru */
-    LOGIN_STAGE = 'buatSandi';
-    catatLangkahLogin();
-    elNama().disabled = true;
-    elSandi().value = '';
-    elTitle().textContent = 'Buat Sandi';
-    elSub().textContent = info.resetDiminta
-      ? 'Sandi kamu sudah direset. Silakan buat sandi baru.'
-      : 'Ini pertama kali kamu masuk. Buat sandi untuk akun "' + val + '".';
-    document.getElementById('labelSandi').textContent = 'Sandi Baru';
-    elSandi().placeholder = 'Minimal 4 karakter';
-    elSandi().setAttribute('autocomplete','new-password');
-    elFieldSandi().style.display = 'flex';
-    elFieldSandi2().style.display = 'flex';
-    elLupa().style.display = 'none';
-    elBtnLbl().textContent = 'Simpan & Masuk';
-    elSandi().focus();
+    /* Belum punya akun dashboard: arahkan mendaftar (akun dan sandi sama dengan db.ayo-indonesia.id) */
+    showErr('Akun belum terdaftar. Daftar dulu di db.ayo-indonesia.id (Daftar akun baru), tunggu persetujuan admin, lalu masuk di sini dengan sandi yang sama.');
+    elBtnLbl().textContent = 'Masuk';
   }
 }
 
@@ -1369,10 +1355,9 @@ async function tahapIsiSandi(){
   elBtnLbl().textContent = 'Memeriksa...';
 
   try{
-    const hash = await sha256Hex(saltSandi(LOGIN_STAF, s));
     const res = await fetch(GAS_URL, {
       method:'POST', headers:{'Content-Type':'text/plain'}, redirect:'follow',
-      body: JSON.stringify({ action:'verifSandi', staf: LOGIN_STAF, hashSandi: hash })
+      body: JSON.stringify({ action:'verifSandi', staf: LOGIN_STAF, sandi: s })
     });
     const json = await res.json();
     btn.disabled = false;
@@ -1412,6 +1397,7 @@ function loginBerhasil(nama, token){
 /* Lupa sandi → minta reset ke server (admin yang menyetujui) */
 elLupa().addEventListener('click', async ()=>{
   if(!LOGIN_STAF) return;
+  showErr('Lupa sandi: hubungi admin untuk mereset akun dashboard Anda, lalu atur ulang di db.ayo-indonesia.id.'); return;
   if(!confirm(`Minta reset sandi untuk "${LOGIN_STAF}"?\n\nSetelah admin menyetujui, kamu bisa membuat sandi baru saat login berikutnya.`)) return;
   elLupa().disabled = true;
   elLupa().textContent = 'Mengirim permintaan...';
