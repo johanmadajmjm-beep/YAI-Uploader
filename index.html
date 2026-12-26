@@ -989,7 +989,7 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbz7fjIFALDAbVo2TGEUi0j-
 /* ── Token sesi: dipasang otomatis ke semua panggilan GAS kecuali aksi login ── */
 (function(){
   const _fetch = window.fetch.bind(window);
-  const TERBUKA = ['setSandi','verifSandi','requestReset','cekSandi','aiProxy','getRawRows','getAdminData'];
+  const TERBUKA = ['setSandi','verifSandi','requestReset','cekSandi','daftarStaf','aiProxy','getRawRows','getAdminData'];
   let sudahKeluar = false;
   function sesiBerakhir(){
     if(sudahKeluar) return;
@@ -1029,6 +1029,14 @@ const DAFTAR_STAF = [
   'Jack','Jeri','Johan','Len','Misel','Nerdi','Patris','Tarsi','Rikar',
   'Stanis','Stef','Tetik','Veli','Vino','Yos','Rich'
 ];
+/* Daftar staf resmi diambil dari server (sheet Daftar_Valid); daftar di atas hanya cadangan bila server tidak terjangkau. */
+fetch(GAS_URL + '?action=daftarStaf').then(r => r.json()).then(j => {
+  if(j && Array.isArray(j.nama) && j.nama.length){
+    DAFTAR_STAF.length = 0;
+    j.nama.forEach(n => DAFTAR_STAF.push(String(n)));
+    try{ isiDaftarStaf(); }catch(e){}
+  }
+}).catch(() => {});
 
 let CURRENT_STAF = '';
 let SUBMISSION_LOG = [];
@@ -1206,7 +1214,7 @@ function initLogin(){
   /* Sesi tersimpan hanya dipulihkan jika juga ada penanda sudah-terverifikasi.
      Ini mencegah bypass sandi hanya dengan menyisipkan staf_name. */
   const verified = localStorage.getItem('staf_verified');
-  if(saved && verified === saved && localStorage.getItem('staf_token') && DAFTAR_STAF.indexOf(saved.trim()) > -1){
+  if(saved && verified === saved && localStorage.getItem('staf_token') ){
     CURRENT_STAF = saved.trim();
     showApp();
   } else {
