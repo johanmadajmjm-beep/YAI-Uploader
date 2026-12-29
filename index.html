@@ -3244,8 +3244,10 @@ initLogin();
   /* ── data ── */
   function objek(t){ var k = (t && t.kolom) || [], out = []; ((t && t.baris) || []).forEach(function(r){ var o = {}; k.forEach(function(n, i){ o[n] = r[i]; }); out.push(o); }); return out; }
   function bentukItt(o){
-    return { id: String(o.ID), kodeOC: String(o.Kode_OC || ''), outcome: o.Outcome || '', kodeIO: String(o.Kode_IO || ''), io: o.IO || '', kodeOP: String(o.Kode_OP || ''), output: o.Output || '',
+    var r = { id: String(o.ID), kodeOC: String(o.Kode_OC || ''), outcome: o.Outcome || '', kodeIO: String(o.Kode_IO || ''), io: o.IO || '', kodeOP: String(o.Kode_OP || ''), output: o.Output || '',
              kodeInd: String(o.Kode_Indikator || ''), indikator: o.Indikator || '', jenis: o.Jenis_Hitungan || 'jumlah', target: angka(o.Target), tahun: int(o.Tahun) };
+    r.tingkat = r.kodeOP ? 'output' : (r.kodeIO ? 'io' : 'outcome');
+    return r;
   }
   function bentukBud(o){
     return { id: String(o.ID), kodeOP: String(o.Kode_OP || ''), kodeAkt: String(o.Kode_Aktivitas || ''), aktivitas: o.Aktivitas || '', kodeBL: String(o.Kode_Budgetline || ''), item: o.Item_Budget || '', budget: angka(o.Budget_Rp) || 0 };
@@ -3313,20 +3315,30 @@ initLogin();
       '<div class="mon-f"><label>Tahun berakhir</label><select id="fTha"></select></div><div class="mon-f"><label>Bulan berakhir</label><select id="fBla"></select></div></div>' +
       '<div class="mon-g"><div class="mon-f"><label>Koordinator</label>' + cbGrup('fKoor', staf) + '</div><div class="mon-f"><label>Finance</label>' + cbGrup('fFin', staf) + '</div><div class="mon-f"><label>Staf</label>' + cbGrup('fStaf', staf) + '</div></div>' +
       '<button type="button" class="mon-btn p" id="fSimpanProg">Simpan pengaturan program</button></div>' +
-      '<div class="mon-card" id="fKartu"><h3 class="mon-h" id="fJudul">2. Indikator</h3><p class="mon-s">Satu baris = satu indikator untuk satu tahun. Kosongkan kode dan nama IO bila program tidak memakai IO.</p>' +
+      '<div class="mon-card" id="fKartu"><h3 class="mon-h" id="fJudul">2. Indikator</h3><p class="mon-s">Satu baris = satu indikator untuk satu tahun pada satu tingkat (Outcome, IO, atau Output). Pada tingkat Output, kosongkan Indikator bila pernyataan output itu sendiri adalah indikatornya.</p>' +
       '<div id="fInfo"></div><div id="fIsi">' +
       '<div class="mon-g">' +
+      '<div class="mon-f"><label>Tingkat indikator</label><select id="fTingkat"><option value="outcome">Outcome</option><option value="io">IO</option><option value="output">Output</option></select></div>' +
       '<div class="mon-p2"><div class="mon-f"><label>Kode outcome</label><input type="text" id="fKoc" maxlength="40"></div><div class="mon-f"><label>Outcome</label><input type="text" id="fOc" maxlength="600"></div></div>' +
-      '<div class="mon-p2"><div class="mon-f"><label>Kode IO</label><input type="text" id="fKio" maxlength="40"></div><div class="mon-f"><label>IO (opsional)</label><input type="text" id="fIo" maxlength="600"></div></div>' +
-      '<div class="mon-p2"><div class="mon-f"><label>Kode output</label><input type="text" id="fKop" maxlength="40"></div><div class="mon-f"><label>Output</label><input type="text" id="fOp" maxlength="600"></div></div>' +
-      '<div class="mon-p2"><div class="mon-f"><label>Kode indikator</label><input type="text" id="fKind" maxlength="40"></div><div class="mon-f"><label>Indikator</label><input type="text" id="fInd" maxlength="600"></div></div>' +
+      '<div class="mon-p2" id="fGIO"><div class="mon-f"><label>Kode IO</label><input type="text" id="fKio" maxlength="40"></div><div class="mon-f"><label id="fLIo">IO (opsional)</label><input type="text" id="fIo" maxlength="600"></div></div>' +
+      '<div class="mon-p2" id="fGOP"><div class="mon-f"><label>Kode output</label><input type="text" id="fKop" maxlength="40"></div><div class="mon-f"><label>Output</label><input type="text" id="fOp" maxlength="600"></div></div>' +
+      '<div class="mon-p2"><div class="mon-f"><label>Kode indikator (opsional)</label><input type="text" id="fKind" maxlength="40"></div><div class="mon-f"><label id="fLInd">Indikator</label><input type="text" id="fInd" maxlength="600"></div></div>' +
       '<div class="mon-f"><label>Jenis hitungan</label><select id="fJenis">' + JENIS.map(function(j){ return '<option value="' + j[0] + '">' + j[1] + '</option>'; }).join('') + '</select></div>' +
       '<div class="mon-f"><label>Tahun</label><select id="fTahun"><option>' + th + '</option></select></div>' +
       '<div class="mon-f"><label>Target</label><input type="text" inputmode="decimal" id="fTarget"></div></div>' +
       '<button type="button" class="mon-btn p" id="fSimpan">Simpan indikator</button> <button type="button" class="mon-btn" id="fBatal" style="display:none">Batal ubah</button>' +
       '<div class="mon-sub">Indikator terdaftar</div><div id="fDaftar"></div></div></div>';
     $('fProg').addEventListener('change', function(){ M.prog = $('fProg').value; M.ubahI = null; isiPengaturan(); daftarIndikator(); });
-    isiPengaturan(); daftarIndikator();
+    $('fTingkat').addEventListener('change', aturTingkat);
+    isiPengaturan(); daftarIndikator(); aturTingkat();
+  }
+  var TINGKAT = { outcome: 'Outcome', io: 'IO', output: 'Output' };
+  function aturTingkat(){
+    var t = $('fTingkat').value;
+    $('fGIO').style.display = t === 'outcome' ? 'none' : '';
+    $('fGOP').style.display = t === 'output' ? '' : 'none';
+    $('fLIo').textContent = t === 'io' ? 'IO' : 'IO (opsional)';
+    $('fLInd').textContent = t === 'output' ? 'Indikator (kosongkan bila sama dengan output)' : 'Indikator';
   }
   function isiPengaturan(){
     var p = progByName($('fProg').value), th = new Date().getFullYear();
@@ -3348,18 +3360,19 @@ initLogin();
     var p = progByName($('fProg').value), el = $('fDaftar');
     kunci(p);
     if(!p || !p.rows.length){ el.innerHTML = '<div class="mon-empty">Belum ada indikator untuk program ini.</div>'; return; }
-    el.innerHTML = '<div class="mon-tw"><table class="mon-t"><thead><tr><th>Outcome</th><th>IO</th><th>Output</th><th>Indikator</th><th>Tahun</th><th class="n">Target</th><th>Aksi</th></tr></thead><tbody>' +
+    el.innerHTML = '<div class="mon-tw"><table class="mon-t"><thead><tr><th>Tingkat</th><th>Outcome</th><th>IO</th><th>Output</th><th>Indikator</th><th>Tahun</th><th class="n">Target</th><th>Aksi</th></tr></thead><tbody>' +
       p.rows.map(function(r){
-        return '<tr><td>' + esc(r.kodeOC) + '</td><td>' + esc(r.kodeIO || '—') + '</td><td>' + esc(r.kodeOP) + '</td><td>' + esc(r.kodeInd + ' ' + r.indikator) + '</td><td>' + esc(r.tahun) + '</td><td class="n">' + fmt(r.target) +
+        return '<tr><td>' + esc(TINGKAT[r.tingkat]) + '</td><td>' + esc(r.kodeOC) + '</td><td>' + esc(r.kodeIO || '—') + '</td><td>' + esc(r.kodeOP || '—') + '</td><td>' + esc((r.kodeInd ? r.kodeInd + ' ' : '') + r.indikator) + '</td><td>' + esc(r.tahun) + '</td><td class="n">' + fmt(r.target) +
           '</td><td><button type="button" data-i-ubah="' + esc(r.id) + '">Ubah</button><button type="button" class="h" data-i-hapus="' + esc(r.id) + '">Hapus</button></td></tr>';
       }).join('') + '</tbody></table></div>';
   }
   function ubahItt(id){
     var p = progByName($('fProg').value), r = p && p.rows.filter(function(x){ return x.id === id; })[0];
     if(!r) return; M.ubahI = r;
+    $('fTingkat').value = r.tingkat; aturTingkat();
     $('fKoc').value = r.kodeOC; $('fOc').value = r.outcome; $('fKio').value = r.kodeIO; $('fIo').value = r.io; $('fKop').value = r.kodeOP; $('fOp').value = r.output;
     $('fKind').value = r.kodeInd; $('fInd').value = r.indikator; $('fJenis').value = r.jenis; $('fTahun').value = r.tahun; $('fTarget').value = r.target == null ? '' : r.target;
-    $('fJudul').textContent = '2. Indikator (mengubah ' + r.kodeInd + ')'; $('fBatal').style.display = ''; $('fJudul').scrollIntoView({ block: 'start' });
+    $('fJudul').textContent = '2. Indikator (mengubah ' + (r.kodeInd || r.indikator.slice(0, 40)) + ')'; $('fBatal').style.display = ''; $('fJudul').scrollIntoView({ block: 'start' });
   }
 
   function formBudget(bisa){
@@ -3376,7 +3389,7 @@ initLogin();
   }
   function isiOutput(pilih){
     var p = progByName($('bProg').value), sudah = {}, o = '';
-    (p ? p.rows : []).forEach(function(r){ var k = r.kodeOP.toLowerCase(); if(sudah[k]) return; sudah[k] = 1; o += '<option value="' + esc(r.kodeOP) + '">' + esc(r.kodeOP + ' — ' + r.output) + '</option>'; });
+    (p ? p.rows : []).forEach(function(r){ var k = r.kodeOP.toLowerCase(); if(!k || sudah[k]) return; sudah[k] = 1; o += '<option value="' + esc(r.kodeOP) + '">' + esc(r.kodeOP + ' — ' + r.output) + '</option>'; });
     $('bOp').innerHTML = o || '<option value="">(daftarkan output di sub-tab ITT)</option>';
     if(pilih) $('bOp').value = pilih;
   }
@@ -3441,8 +3454,11 @@ initLogin();
             koordinator: cbGet('fKoor'), finance: cbGet('fFin'), staf: cbGet('fStaf') }, 'Pengaturan program disimpan.');
   }
   function simpanIndikator(sinkron){
-    var item = { id: M.ubahI ? M.ubahI.id : '', kodeOC: $('fKoc').value, outcome: $('fOc').value, kodeIO: $('fKio').value, io: $('fIo').value, kodeOP: $('fKop').value, output: $('fOp').value,
+    var t = $('fTingkat').value;
+    var item = { id: M.ubahI ? M.ubahI.id : '', tingkat: t, kodeOC: $('fKoc').value, outcome: $('fOc').value,
+                 kodeIO: t === 'outcome' ? '' : $('fKio').value, io: t === 'outcome' ? '' : $('fIo').value, kodeOP: t === 'output' ? $('fKop').value : '', output: t === 'output' ? $('fOp').value : '',
                  kodeInd: $('fKind').value, indikator: $('fInd').value, jenis: $('fJenis').value, tahun: $('fTahun').value, target: $('fTarget').value };
+    if(t === 'output' && !String(item.indikator).trim()) item.indikator = item.output;
     var body = { action: 'dbIttSimpan', program: $('fProg').value, item: item };
     if(sinkron === true) body.sinkron = true;
     kirim(body, 'Indikator disimpan.', function(res){
