@@ -3138,6 +3138,23 @@ initLogin();
 .mon-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 12px;}
 .mon-kotor{font-size:12px;color:#8A5A00;display:none;}
 .mon-sec{font-size:12px;font-weight:800;color:var(--muted);margin:12px 0 2px;}
+.mon-det{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:6px;}
+.mon-det summary{cursor:pointer;font-weight:800;font-size:14px;}
+.mon-sum{font-weight:600;font-size:12px;color:var(--muted);margin-left:6px;}
+.mon-split{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:14px;align-items:start;}
+.mon-nav{border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--card-2);max-height:70vh;overflow:auto;}
+.mon-nr{display:flex;align-items:center;border-radius:8px;}
+.mon-nr.on{background:#FFE9D2;}
+.mon-chev{width:22px;height:22px;flex:none;border:0;background:transparent;cursor:pointer;color:var(--muted);font-size:12px;padding:0;}
+.mon-nl{flex:1;min-width:0;text-align:left;border:0;background:transparent;font:inherit;font-size:12.5px;padding:6px 4px;cursor:pointer;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.mon-cnt{margin-left:6px;font-size:11px;color:var(--muted);}
+.mon-ed{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--card);min-width:0;}
+.mon-ir{border:1px solid var(--line);background:var(--card-2);border-radius:10px;padding:8px;margin:6px 0;}
+.mon-ir1,.mon-ir2{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+.mon-ir2{margin-top:6px;}
+.mon-ir input,.mon-ir select{padding:7px 9px;border:1px solid var(--line-2);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:13px;}
+.mon-yc{display:inline-flex;gap:4px;align-items:center;}
+@media(max-width:760px){.mon-split{grid-template-columns:1fr;}.mon-nav{max-height:240px;}}
 .mon-sub{font-size:13px;font-weight:800;margin:18px 0 8px;}
 .mon-empty{padding:22px 12px;text-align:center;color:var(--muted);font-size:12.5px;}
 .mon-tw{overflow:auto;border:1px solid var(--line);border-radius:10px;}
@@ -3323,12 +3340,12 @@ initLogin();
     var staf = ((M.daftar.pilihan || {}).staf) || [];
     $('monIsi').innerHTML =
       '<div class="mon-card"><div class="mon-g"><div class="mon-f"><label>Program</label><select id="fProg">' + opsiProg(bisa, M.prog) + '</select></div></div>' +
-      '<h3 class="mon-h">1. Pengaturan program</h3><p class="mon-s">Lengkapi semuanya lalu simpan. Staf yang dipilih akan melihat ITT dan budget program ini. Bagian 2 terbuka setelah ini tersimpan.</p>' +
+      '<details class="mon-det" id="fPeng"><summary>1. Pengaturan program <span class="mon-sum" id="fPengInfo"></span></summary><p class="mon-s">Lengkapi semuanya lalu simpan. Staf yang dipilih akan melihat ITT dan budget program ini. Bagian 2 terbuka setelah ini tersimpan.</p>' +
       '<div class="mon-g"><div class="mon-f"><label>Tahun mulai</label><select id="fThm"></select></div><div class="mon-f"><label>Bulan mulai</label><select id="fBlm"></select></div>' +
       '<div class="mon-f"><label>Tahun berakhir</label><select id="fTha"></select></div><div class="mon-f"><label>Bulan berakhir</label><select id="fBla"></select></div></div>' +
       '<div class="mon-g"><div class="mon-f"><label>Koordinator</label>' + cbGrup('fKoor', staf) + '</div><div class="mon-f"><label>Finance</label>' + cbGrup('fFin', staf) + '</div><div class="mon-f"><label>Staf</label>' + cbGrup('fStaf', staf) + '</div></div>' +
-      '<button type="button" class="mon-btn p" id="fSimpanProg">Simpan pengaturan program</button></div>' +
-      '<div class="mon-card" id="fKartu"><h3 class="mon-h">2. Struktur indikator</h3><p class="mon-s">Isi Outcome, lalu IO dan Output di bawahnya. Tombol + menambah indikator, tahun, IO, atau Output lain. Semuanya baru tersimpan setelah menekan Simpan semua.</p>' +
+      '<button type="button" class="mon-btn p" id="fSimpanProg">Simpan pengaturan program</button></details></div>' +
+      '<div class="mon-card" id="fKartu"><h3 class="mon-h">2. Struktur indikator</h3><p class="mon-s">Pilih bagian di kiri, isi di kanan. Tombol + menambah Outcome, IO, Output, indikator, atau tahun. Semuanya baru tersimpan setelah menekan Simpan semua.</p>' +
       '<div id="fInfo"></div><div id="fIsi"><div id="fPohon"></div></div></div>';
     $('fProg').addEventListener('change', function(){ M.prog = $('fProg').value; isiPengaturan(); gambarPohon(); });
     isiPengaturan(); gambarPohon();
@@ -3341,6 +3358,9 @@ initLogin();
     $('fBlm').innerHTML = opsiBulan(p ? p.bulanMulai : 1);
     $('fBla').innerHTML = opsiBulan(p && p.bulanAkhir ? p.bulanAkhir : 12);
     cbSet('fKoor', p ? p.koordinator : []); cbSet('fFin', p ? p.finance : []); cbSet('fStaf', p ? p.staf : []);
+    var ok = !!(p && lengkap(p));
+    $('fPeng').open = !ok;
+    $('fPengInfo').textContent = ok ? '· tersimpan (' + p.tahunMulai + '–' + p.tahunAkhir + ')' : '· belum lengkap';
   }
   function kunci(p){
     var ok = lengkap(p), k = $('fIsi');
@@ -3380,41 +3400,54 @@ initLogin();
   }
   function dpr(){
     var n = $('fProg').value, d = M.draft[n];
-    if(!d || (!d.kotor && d.versi !== M.at)){ var p = progByName(n); d = M.draft[n] = { pohon: bangunPohon(p ? p.rows : []), kotor: false, versi: M.at }; }
+    if(!d || (!d.kotor && d.versi !== M.at)){ var p = progByName(n); d = M.draft[n] = { pohon: bangunPohon(p ? p.rows : []), kotor: false, versi: M.at, sel: '', tutup: {} }; }
     return d;
   }
   function inp(path, lab, val){ return '<div class="mon-f"><label>' + esc(lab) + '</label><input type="text" maxlength="600" data-p="' + path + '" value="' + esc(val) + '"></div>'; }
   function tmb(act, path, teks, kls){ return '<button type="button" class="mon-mini' + (kls ? ' ' + kls : '') + '" data-act="' + act + '" data-p="' + path + '">' + esc(teks) + '</button>'; }
-  function htmlTh(p, path, t, bisaHapus){
-    var o = '<option value="">Tahun…</option>';
-    for(var y = p.tahunMulai; y <= p.tahunAkhir; y++) o += '<option value="' + y + '"' + (String(y) === String(t.tahun) ? ' selected' : '') + '>' + y + '</option>';
-    return '<div class="mon-yr"><div class="mon-f"><label>Tahun</label><select data-p="' + path + '.tahun">' + o + '</select></div>' + inp(path + '.target', 'Target', t.target) +
-      (bisaHapus ? tmb('del', path, 'Hapus tahun', 'h') : '<span></span>') + '</div>';
+  var SING = { oc: 'OC', io: 'IO', op: 'OP' };
+  function potong(s, n){ s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+  function tingkatDari(path){ var a = path.split('.'); return a[a.length - 2]; }
+  function nodeAda(path){ try{ var c = ambil(path); return !!c && typeof c === 'object'; }catch(e){ return false; } }
+  function ctl(path, ph, val, gaya){ return '<input type="text" maxlength="600" data-p="' + path + '" value="' + esc(val) + '" placeholder="' + esc(ph) + '" aria-label="' + esc(ph) + '" style="' + gaya + '">'; }
+  function htmlInd(p, path, ind, tg){
+    var jenis = '<select data-p="' + path + '.jenis" aria-label="Jenis hitungan">' + JENIS.map(function(j){ return '<option value="' + j[0] + '"' + (j[0] === ind.jenis ? ' selected' : '') + '>' + j[1] + '</option>'; }).join('') + '</select>';
+    var h = '<div class="mon-ir"><div class="mon-ir1">' + ctl(path + '.kode', 'Kode', ind.kode, 'width:90px') +
+      ctl(path + '.nama', tg === 'op' ? 'Indikator (kosong = sama dengan output)' : 'Indikator', ind.nama, 'flex:1;min-width:200px') + jenis + tmb('del', path, '×', 'h') + '</div><div class="mon-ir2">';
+    ind.th.forEach(function(t, i){
+      var tp = path + '.th.' + i, o = '<option value="">Tahun…</option>';
+      for(var y = p.tahunMulai; y <= p.tahunAkhir; y++) o += '<option value="' + y + '"' + (String(y) === String(t.tahun) ? ' selected' : '') + '>' + y + '</option>';
+      h += '<span class="mon-yc"><select data-p="' + tp + '.tahun" aria-label="Tahun">' + o + '</select>' + ctl(tp + '.target', 'Target', t.target, 'width:84px') + (ind.th.length > 1 ? tmb('del', tp, '×', 'h') : '') + '</span>';
+    });
+    return h + tmb('add-th', path, '+ Tahun') + '</div></div>';
   }
-  function htmlInd(p, path, ind, tingkat){
-    var h = '<div class="mon-ind"><div class="mon-nh"><span class="mon-tag">Indikator</span>' + tmb('del', path, 'Hapus indikator', 'h') + '</div><div class="mon-p2">' +
-      inp(path + '.kode', 'Kode (opsional)', ind.kode) + inp(path + '.nama', tingkat === 'op' ? 'Indikator (kosongkan bila sama dengan output)' : 'Indikator', ind.nama) + '</div>' +
-      '<div class="mon-f" style="max-width:220px;margin-bottom:6px"><label>Jenis hitungan</label><select data-p="' + path + '.jenis">' +
-      JENIS.map(function(j){ return '<option value="' + j[0] + '"' + (j[0] === ind.jenis ? ' selected' : '') + '>' + j[1] + '</option>'; }).join('') + '</select></div>';
-    ind.th.forEach(function(t, i){ h += htmlTh(p, path + '.th.' + i, t, ind.th.length > 1); });
-    return h + tmb('add-th', path, '+ Tahun') + '</div>';
-  }
-  function htmlNode(p, path, n, tingkat){
-    var h = '<div class="mon-n"><div class="mon-nh"><span class="mon-tag">' + LABEL[tingkat] + '</span>' + tmb('del', path, 'Hapus ' + LABEL[tingkat], 'h') + '</div><div class="mon-p2">' +
-      inp(path + '.kode', 'Kode ' + LABEL[tingkat], n.kode) + inp(path + '.nama', LABEL[tingkat], n.nama) + '</div>';
-    n.ind.forEach(function(x, i){ h += htmlInd(p, path + '.ind.' + i, x, tingkat); });
-    h += tmb('add-ind', path, '+ Indikator ' + LABEL[tingkat]);
-    if(tingkat === 'oc'){
-      n.io.forEach(function(x, i){ h += htmlNode(p, path + '.io.' + i, x, 'io'); });
-      h += tmb('add-io', path, '+ IO');
-      if(n.op.length) h += '<div class="mon-sec">Output langsung di bawah Outcome (tanpa IO)</div>';
-      n.op.forEach(function(x, i){ h += htmlNode(p, path + '.op.' + i, x, 'op'); });
-      h += tmb('add-op', path, '+ Output tanpa IO');
-    } else if(tingkat === 'io'){
-      n.op.forEach(function(x, i){ h += htmlNode(p, path + '.op.' + i, x, 'op'); });
-      h += tmb('add-op', path, '+ Output');
+  function navNode(d, path, n, tg, lv){
+    var anak = n.io.length + n.op.length, tutup = !!d.tutup[path];
+    var h = '<div class="mon-nr' + (d.sel === path ? ' on' : '') + '" style="padding-left:' + (lv * 14 + 2) + 'px">' +
+      (anak ? '<button type="button" class="mon-chev" data-act="tog" data-p="' + path + '" aria-label="Lipat atau buka">' + (tutup ? '▸' : '▾') + '</button>' : '<span class="mon-chev"></span>') +
+      '<button type="button" class="mon-nl" data-act="pilih" data-p="' + path + '"><span class="mon-tag">' + SING[tg] + '</span> <b>' + esc(n.kode || '(kode)') + '</b> ' + esc(potong(n.nama, 38)) + '<span class="mon-cnt">' + n.ind.length + ' ind.</span></button></div>';
+    if(!tutup){
+      n.io.forEach(function(x, i){ h += navNode(d, path + '.io.' + i, x, 'io', lv + 1); });
+      n.op.forEach(function(x, i){ h += navNode(d, path + '.op.' + i, x, 'op', lv + 1); });
     }
-    return h + '</div>';
+    return h;
+  }
+  function navHtml(d){
+    var h = '';
+    d.pohon.oc.forEach(function(x, i){ h += navNode(d, 'oc.' + i, x, 'oc', 0); });
+    return h + '<div class="mon-bar">' + tmb('add-oc', '', '+ Outcome') + '</div>';
+  }
+  function editHtml(p, d){
+    var path = d.sel;
+    if(!path) return '<div class="mon-empty">Belum ada Outcome. Tekan + Outcome untuk mulai.</div>';
+    var n = ambil(path), tg = tingkatDari(path);
+    var h = '<div class="mon-nh"><span class="mon-tag">' + LABEL[tg] + '</span>' + tmb('del', path, 'Hapus ' + LABEL[tg], 'h') + '</div><div class="mon-p2">' +
+      inp(path + '.kode', 'Kode ' + LABEL[tg], n.kode) + inp(path + '.nama', LABEL[tg], n.nama) + '</div><div class="mon-sec">Indikator ' + LABEL[tg] + '</div>';
+    n.ind.forEach(function(x, i){ h += htmlInd(p, path + '.ind.' + i, x, tg); });
+    h += tmb('add-ind', path, '+ Indikator');
+    if(tg === 'oc') h += tmb('add-io', path, '+ IO') + tmb('add-op', path, '+ Output tanpa IO');
+    else if(tg === 'io') h += tmb('add-op', path, '+ Output');
+    return h;
   }
   function barAksi(){
     return '<div class="mon-bar"><button type="button" class="mon-btn p" data-act="simpan">Simpan semua</button><button type="button" class="mon-btn" data-act="batal">Batalkan perubahan</button><span class="mon-kotor">Ada perubahan yang belum disimpan.</span></div>';
@@ -3424,24 +3457,26 @@ initLogin();
     [].forEach.call(document.querySelectorAll('#monIsi .mon-kotor'), function(e){ e.style.display = k ? 'inline' : 'none'; });
   }
   function gambarPohon(){
-    var p = progAktif(), d = dpr(), pp = p || { tahunMulai: 0, tahunAkhir: -1 }, h = barAksi();
-    d.pohon.oc.forEach(function(x, i){ h += htmlNode(pp, 'oc.' + i, x, 'oc'); });
-    if(!d.pohon.oc.length) h += '<div class="mon-empty">Belum ada Outcome. Tekan + Outcome untuk mulai.</div>';
-    h += '<div class="mon-bar">' + tmb('add-oc', '', '+ Outcome') + '</div>' + barAksi();
-    $('fPohon').innerHTML = h; tandaKotor(); kunci(p);
+    var p = progAktif(), d = dpr(), pp = p || { tahunMulai: 0, tahunAkhir: -1 };
+    if(!d.sel || !nodeAda(d.sel)) d.sel = d.pohon.oc.length ? 'oc.0' : '';
+    $('fPohon').innerHTML = barAksi() + '<div class="mon-split"><div class="mon-nav" id="fNav">' + navHtml(d) + '</div><div class="mon-ed" id="fEd">' + editHtml(pp, d) + '</div></div>';
+    tandaKotor(); kunci(p);
   }
   function ambil(path){ var cur = dpr().pohon; if(path) path.split('.').forEach(function(k){ cur = cur[k]; }); return cur; }
   function setNilai(path, v){ var a = path.split('.'), k = a.pop(); ambil(a.join('.'))[k] = v; }
   function isiNilai(el){
     var d = dpr(); setNilai(el.getAttribute('data-p'), el.value); d.kotor = true; tandaKotor();
+    var nv = $('fNav'); if(nv) nv.innerHTML = navHtml(d);
   }
   function aksi(act, path){
     var d = dpr();
     if(act === 'simpan') return simpanSemua();
     if(act === 'batal'){ if(d.kotor && !window.confirm('Buang semua perubahan yang belum disimpan?')) return; M.draft[$('fProg').value] = null; pesan(''); return gambarPohon(); }
-    if(act === 'add-oc') d.pohon.oc.push(nodeBaru());
-    else if(act === 'add-io') ambil(path).io.push(nodeBaru());
-    else if(act === 'add-op') ambil(path).op.push(nodeBaru());
+    if(act === 'pilih'){ d.sel = path; return gambarPohon(); }
+    if(act === 'tog'){ d.tutup[path] = !d.tutup[path]; return gambarPohon(); }
+    if(act === 'add-oc'){ d.pohon.oc.push(nodeBaru()); d.sel = 'oc.' + (d.pohon.oc.length - 1); }
+    else if(act === 'add-io'){ var li = ambil(path).io; li.push(nodeBaru()); d.sel = path + '.io.' + (li.length - 1); d.tutup[path] = false; }
+    else if(act === 'add-op'){ var lo = ambil(path).op; lo.push(nodeBaru()); d.sel = path + '.op.' + (lo.length - 1); d.tutup[path] = false; }
     else if(act === 'add-ind') ambil(path).ind.push(indBaru());
     else if(act === 'add-th'){
       var ind = ambil(path), p = progAktif(), pakai = {}, th = '';
@@ -3450,8 +3485,10 @@ initLogin();
       ind.th.push({ id: '', tahun: th, target: '' });
     } else if(act === 'del'){
       var a = path.split('.'), i = parseInt(a.pop(), 10), arr = ambil(a.join('.'));
-      if(!window.confirm('Hapus bagian ini beserta isinya? Baru terhapus dari server saat Simpan semua.')) return;
+      var simpul = !!LABEL[tingkatDari(path)];
+      if(simpul && !window.confirm('Hapus bagian ini beserta isinya? Baru terhapus dari server saat Simpan semua.')) return;
       arr.splice(i, 1);
+      if(simpul) d.sel = a.slice(0, -1).join('.');
     } else return;
     d.kotor = true; gambarPohon();
   }
