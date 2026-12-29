@@ -695,6 +695,7 @@ body{background:radial-gradient(900px 560px at 0% 0%,rgba(36,108,132,.34),transp
 
     <button type="button" id="btnLupaSandi" style="display:none; width:100%; margin-top:12px; background:none; border:none; color:var(--muted); font-size:11.5px; font-family:var(--font); cursor:pointer; text-decoration:underline;">Lupa sandi?</button>
     <button type="button" id="btnKembaliLogin" style="display:none; width:100%; margin-top:10px; background:none; border:none; color:var(--muted); font-size:12.5px; font-family:var(--font); cursor:pointer; text-decoration:underline;">← Kembali ke halaman masuk</button>
+    <button type="button" id="monLinkMasuk" style="display:block; width:100%; margin-top:14px; background:none; border:1px solid rgba(127,208,220,.35); border-radius:10px; padding:10px; color:#7FD0DC; font-size:12.5px; font-family:var(--font); cursor:pointer;">Masuk Monitoring Program (koordinator, finance, admin)</button>
     <div class="lg-contact">
       <p>Butuh akun atau lupa sandi? Hubungi admin</p>
       <a href="https://wa.me/6285333068814" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>WhatsApp 0853-3306-8814</a>
@@ -992,6 +993,7 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbz7fjIFALDAbVo2TGEUi0j-
 /* ── Token sesi: dipasang otomatis ke semua panggilan GAS kecuali aksi login ── */
 (function(){
   const _fetch = window.fetch.bind(window);
+  window.__rawFetch = _fetch;   /* dipakai layar Monitoring Program agar tidak ikut aturan token staf */
   const TERBUKA = ['setSandi','verifSandi','requestReset','cekSandi','daftarStaf','aiProxy','getRawRows','getAdminData'];
   let sudahKeluar = false;
   function sesiBerakhir(){
@@ -3087,5 +3089,400 @@ btnEditSave.addEventListener('click',async()=>{
 
 initLogin();
 </script>
+<!-- ═════════ MONITORING PROGRAM (form pengaturan, indikator, dan budget) ═════════
+     Layar terpisah dari uploader PJUM/Benef. Login memakai akun dashboard (db.ayo).
+     Hanya admin, koordinator, dan finance. Izin per program tetap ditentukan server. -->
+<style>
+#monScreen{display:none;position:fixed;inset:0;z-index:9000;overflow:auto;background:var(--page-bg);color:var(--ink);font-family:var(--font);}
+#monScreen.show{display:block;}
+.mon-top{background:linear-gradient(160deg,var(--navy-1) 0%,var(--navy-2) 100%);padding:16px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;}
+.mon-top h1{margin:0;font-size:16px;font-weight:800;color:#fff;letter-spacing:-.2px;}
+.mon-top p{margin:2px 0 0;font-size:11.5px;color:#8A93B0;}
+.mon-tr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.mon-chip{color:#fff;font-size:12.5px;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.12);}
+.mon-btn{padding:9px 16px;border-radius:10px;border:1px solid var(--line-2);background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer;}
+.mon-btn:hover{border-color:var(--orange);}
+.mon-btn.p{background:var(--orange);border-color:var(--orange);color:#fff;}
+.mon-btn.p:hover{background:var(--orange-deep);}
+.mon-btn.g{background:transparent;border-color:rgba(255,255,255,.35);color:#fff;}
+.mon-btn:disabled{opacity:.5;cursor:not-allowed;}
+.mon-wrap{max-width:1040px;margin:0 auto;padding:22px 16px 60px;}
+.mon-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh);padding:18px;margin-bottom:16px;}
+.mon-login{max-width:400px;margin:60px auto;}
+.mon-h{font-size:15px;font-weight:800;margin:0 0 4px;}
+.mon-s{font-size:12.5px;color:var(--muted);margin:0 0 14px;}
+.mon-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:14px;}
+.mon-f label{display:block;font-size:11.5px;font-weight:700;color:var(--ink-2);margin-bottom:4px;}
+.mon-f input[type=text],.mon-f input[type=password],.mon-f select{width:100%;padding:9px 11px;border:1px solid var(--line-2);border-radius:9px;background:var(--card);color:var(--ink);font:inherit;font-size:13px;}
+.mon-f input:focus,.mon-f select:focus{outline:none;border-color:var(--orange);box-shadow:var(--ring);}
+.mon-p2{grid-column:1/-1;display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;}
+.mon-cb{max-height:150px;overflow:auto;border:1px solid var(--line-2);border-radius:9px;padding:6px 8px;background:var(--card);}
+.mon-cb label{display:flex;align-items:center;gap:7px;font-weight:400;font-size:12.5px;margin:0;padding:2px 0;cursor:pointer;color:var(--ink);}
+.mon-tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+.mon-tabs button{padding:7px 16px;border-radius:99px;border:1px solid var(--line-2);background:var(--card);color:var(--ink);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;}
+.mon-tabs button.on{background:var(--orange-pale);border-color:var(--orange);color:var(--orange-deep);}
+.mon-msg{display:none;margin-bottom:12px;padding:9px 13px;border-radius:9px;font-size:12.5px;}
+.mon-msg.err{display:block;background:var(--miss-bg);color:var(--miss);}
+.mon-msg.ok{display:block;background:var(--ok-bg);color:var(--ok);}
+.mon-info{margin:0 0 12px;padding:9px 13px;border-radius:9px;font-size:12.5px;background:#FFF7E0;color:#8A5A00;}
+.mon-lock{opacity:.45;pointer-events:none;}
+.mon-sub{font-size:13px;font-weight:800;margin:18px 0 8px;}
+.mon-empty{padding:22px 12px;text-align:center;color:var(--muted);font-size:12.5px;}
+.mon-tw{overflow:auto;border:1px solid var(--line);border-radius:10px;}
+.mon-t{width:100%;border-collapse:collapse;font-size:12.5px;}
+.mon-t th{background:var(--card-2);text-align:left;padding:8px 10px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;}
+.mon-t td{padding:8px 10px;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere;}
+.mon-t .n{text-align:right;white-space:nowrap;}
+.mon-t td button{padding:4px 10px;border-radius:8px;border:1px solid var(--line-2);background:var(--card);font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;margin-right:4px;}
+.mon-t td button.h{color:var(--miss);border-color:#E8B4B4;}
+@media(max-width:600px){.mon-p2{grid-template-columns:1fr;}}
+</style>
+
+<div id="monScreen" aria-label="Monitoring Program">
+  <div class="mon-top">
+    <div><h1>MONITORING PROGRAM</h1><p>Yayasan Ayo Indonesia</p></div>
+    <div class="mon-tr">
+      <span class="mon-chip" id="monUser" style="display:none"></span>
+      <button type="button" class="mon-btn g" id="monKeluar" style="display:none">Keluar</button>
+      <button type="button" class="mon-btn g" id="monKembali">Halaman masuk uploader</button>
+    </div>
+  </div>
+  <div class="mon-wrap">
+    <div class="mon-card mon-login" id="monLogin">
+      <h2 class="mon-h">Masuk Monitoring Program</h2>
+      <p class="mon-s">Untuk koordinator, finance, dan admin. Gunakan username dan sandi akun dashboard (db.ayo-indonesia.id).</p>
+      <form id="monForm" autocomplete="on" novalidate>
+        <div class="mon-f" style="margin-bottom:12px"><label for="monU">Username</label><input type="text" id="monU" name="username" autocomplete="username"></div>
+        <div class="mon-f" style="margin-bottom:12px"><label for="monP">Sandi</label><input type="password" id="monP" name="password" autocomplete="current-password"></div>
+        <div class="mon-msg" id="monLoginMsg"></div>
+        <button type="submit" class="mon-btn p" id="monMasuk" style="width:100%">Masuk</button>
+      </form>
+    </div>
+    <div id="monApp" style="display:none">
+      <div class="mon-msg" id="monPesan"></div>
+      <div class="mon-tabs" id="monTabs">
+        <button type="button" data-sub="itt" class="on">ITT</button>
+        <button type="button" data-sub="budget">Budget</button>
+      </div>
+      <div id="monIsi"><div class="mon-empty">Memuat data…</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var raw = window.__rawFetch || window.fetch.bind(window);
+  var SES_KEY = 'mon_sesi_v1', CACHE_KEY = 'mon_cache_v1', CACHE_UMUR = 24*60*60*1000, SEGAR = 20000;
+  var BLN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  var JENIS = [['jumlah','Jumlah'],['kumulatif','Kumulatif'],['persentase','Persentase'],['rata-rata','Rata-rata']];
+  var M = { ses: null, daftar: null, data: null, sub: 'itt', prog: '', sibuk: false, at: 0, seq: 0, ubahI: null, ubahB: null };
+
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function angka(v){ if(v === '' || v == null) return null; var n = Number(String(v).replace(',', '.')); return isFinite(n) ? n : null; }
+  function int(v){ return parseInt(v, 10); }
+  function fmt(n){ return n == null ? '—' : n.toLocaleString('id-ID', { maximumFractionDigits: 2 }); }
+  function rp(n){ return n == null ? '—' : 'Rp ' + Math.round(n).toLocaleString('id-ID'); }
+  function pesan(t, j){ var e = $('monPesan'); e.className = 'mon-msg' + (t ? ' ' + j : ''); e.textContent = t || ''; }
+
+  /* ── server ── */
+  function panggil(body){
+    body.token = M.ses ? M.ses.token : '';
+    return raw(window.GAS_URL || GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' })
+      .then(function(r){ return r.json(); })
+      .then(function(res){ if(res && res.kode === 'TOKEN'){ keluar('Sesi berakhir. Silakan masuk lagi.'); throw new Error('sesi'); } return res; });
+  }
+  function gagal(e){ if(e && e.message === 'sesi') return; pesan('Tidak bisa terhubung ke server. Coba lagi.', 'err'); }
+
+  /* ── sesi ── */
+  function bukaLayar(){ $('monScreen').classList.add('show'); document.body.style.overflow = 'hidden'; }
+  function tutupLayar(){ $('monScreen').classList.remove('show'); document.body.style.overflow = ''; }
+  function tampilLogin(msg){
+    $('monLogin').style.display = ''; $('monApp').style.display = 'none';
+    $('monUser').style.display = 'none'; $('monKeluar').style.display = 'none';
+    var e = $('monLoginMsg'); e.className = 'mon-msg' + (msg ? ' err' : ''); e.textContent = msg || '';
+  }
+  function keluar(msg){
+    M.ses = null; M.daftar = null; M.data = null; M.at = 0; M.seq++;
+    try{ sessionStorage.removeItem(SES_KEY); sessionStorage.removeItem(CACHE_KEY); }catch(e){}
+    $('monP').value = '';
+    tampilLogin(msg || '');
+  }
+  function masukApp(){
+    $('monLogin').style.display = 'none'; $('monApp').style.display = '';
+    $('monUser').textContent = M.ses.user.display || M.ses.user.username; $('monUser').style.display = '';
+    $('monKeluar').style.display = '';
+    if(!M.data) bacaCache();
+    if(M.data){ gambar(); if(Date.now() - M.at > SEGAR) muat(true); }
+    else { $('monIsi').innerHTML = '<div class="mon-empty">Memuat data…</div>'; muat(); }
+  }
+  function login(e){
+    e.preventDefault();
+    var u = $('monU').value.trim(), p = $('monP').value, btn = $('monMasuk');
+    var em = $('monLoginMsg'); em.className = 'mon-msg'; em.textContent = '';
+    if(!u || !p){ em.className = 'mon-msg err'; em.textContent = 'Username dan sandi wajib diisi.'; return; }
+    btn.disabled = true; btn.textContent = 'Memeriksa…';
+    raw(window.GAS_URL || GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'dbLogin', username: u, sandi: p }), redirect: 'follow' })
+      .then(function(r){ return r.json(); })
+      .then(function(res){
+        btn.disabled = false; btn.textContent = 'Masuk';
+        if(!res || !res.ok){ em.className = 'mon-msg err'; em.textContent = (res && res.error) || 'Username atau sandi salah.'; return; }
+        var us = res.user || {};
+        if(us.isStaf){
+          /* sesi dashboard yang baru dibuat tidak dipakai: cabut dengan membiarkannya kedaluwarsa */
+          em.className = 'mon-msg err'; em.textContent = 'Halaman ini hanya untuk koordinator, finance, dan admin.'; return;
+        }
+        $('monP').value = '';
+        M.ses = { token: res.token, user: us };
+        try{ sessionStorage.setItem(SES_KEY, JSON.stringify(M.ses)); }catch(e2){}
+        masukApp();
+      })
+      .catch(function(){ btn.disabled = false; btn.textContent = 'Masuk'; em.className = 'mon-msg err'; em.textContent = 'Gagal menghubungi server. Coba lagi.'; });
+  }
+
+  /* ── data ── */
+  function objek(t){ var k = (t && t.kolom) || [], out = []; ((t && t.baris) || []).forEach(function(r){ var o = {}; k.forEach(function(n, i){ o[n] = r[i]; }); out.push(o); }); return out; }
+  function bentukItt(o){
+    return { id: String(o.ID), kodeOC: String(o.Kode_OC || ''), outcome: o.Outcome || '', kodeIO: String(o.Kode_IO || ''), io: o.IO || '', kodeOP: String(o.Kode_OP || ''), output: o.Output || '',
+             kodeInd: String(o.Kode_Indikator || ''), indikator: o.Indikator || '', jenis: o.Jenis_Hitungan || 'jumlah', target: angka(o.Target), tahun: int(o.Tahun) };
+  }
+  function bentukBud(o){
+    return { id: String(o.ID), kodeOP: String(o.Kode_OP || ''), kodeAkt: String(o.Kode_Aktivitas || ''), aktivitas: o.Aktivitas || '', kodeBL: String(o.Kode_Budgetline || ''), item: o.Item_Budget || '', budget: angka(o.Budget_Rp) || 0 };
+  }
+  function urutkan(p){
+    function u(a, b){ return String(a).localeCompare(String(b), 'id', { numeric: true }); }
+    p.rows.sort(function(a, b){ return u(a.kodeOC, b.kodeOC) || u(a.kodeIO, b.kodeIO) || u(a.kodeOP, b.kodeOP) || u(a.kodeInd, b.kodeInd) || (a.tahun - b.tahun); });
+    p.bud.sort(function(a, b){ return u(a.kodeOP, b.kodeOP) || u(a.kodeAkt, b.kodeAkt) || u(a.kodeBL, b.kodeBL); });
+  }
+  function olah(p){
+    var o = { program: p.program, edit: !!p.edit, bulanMulai: p.bulanMulai, tahunMulai: p.tahunMulai, bulanAkhir: p.bulanAkhir, tahunAkhir: p.tahunAkhir,
+              koordinator: p.koordinator || [], finance: p.finance || [], staf: p.staf || [] };
+    o.rows = objek(p.itt).map(bentukItt); o.bud = objek(p.budget).map(bentukBud); urutkan(o); return o;
+  }
+  function lengkap(p){ return !!(p && p.tahunMulai && p.bulanMulai && p.bulanAkhir && p.tahunAkhir && (p.koordinator || []).length && (p.finance || []).length && (p.staf || []).length); }
+  function progByName(n){ return (M.data || []).filter(function(p){ return p.program === n; })[0]; }
+  function simpanCache(){ try{ if(!M.data || !M.ses) return; sessionStorage.setItem(CACHE_KEY, JSON.stringify({ u: M.ses.user.username, at: M.at || Date.now(), daftar: M.daftar, data: M.data })); }catch(e){ try{ sessionStorage.removeItem(CACHE_KEY); }catch(e2){} } }
+  function bacaCache(){
+    try{
+      var c = JSON.parse(sessionStorage.getItem(CACHE_KEY) || 'null');
+      if(!c || !M.ses || c.u !== M.ses.user.username || !c.data || !c.daftar || (Date.now() - c.at) > CACHE_UMUR) return false;
+      M.daftar = c.daftar; M.data = c.data; M.at = c.at; return true;
+    }catch(e){ return false; }
+  }
+  function mengetik(){ var a = document.activeElement; return !!(a && $('monIsi').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); }
+  function muat(sunyi){
+    var seq = M.seq;
+    return Promise.all([panggil({ action: 'dbIttDaftar' }), panggil({ action: 'dbIttBaca' })]).then(function(r){
+      if(!r[0] || !r[0].ok || !r[1] || !r[1].ok){ if(!sunyi || !M.data) pesan((r[0] && r[0].error) || (r[1] && r[1].error) || 'Gagal memuat data.', 'err'); return; }
+      if(seq !== M.seq) return;
+      M.daftar = r[0]; M.data = r[1].program.map(olah); M.at = Date.now(); simpanCache();
+      if(sunyi && mengetik()) return;
+      gambar();
+    }).catch(function(e){ if(!sunyi || !M.data) gagal(e); });
+  }
+
+  /* ── tampilan ── */
+  function opsiBulan(sel){ return BLN.map(function(n, i){ return '<option value="' + (i + 1) + '"' + (sel === i + 1 ? ' selected' : '') + '>' + n + '</option>'; }).join(''); }
+  function opsiTahun(a, b, sel){ var o = ''; for(var y = a; y <= b; y++) o += '<option value="' + y + '"' + (sel === y ? ' selected' : '') + '>' + y + '</option>'; return o; }
+  function daftarProgram(){
+    var d = M.daftar || { program: [], programBaru: [] };
+    return d.program.filter(function(p){ return p.edit; }).map(function(p){ return p.program; }).concat(d.programBaru || []).sort(function(a, b){ return a.localeCompare(b, 'id'); });
+  }
+  function opsiProg(bisa, sel){ return bisa.map(function(n){ return '<option' + (n === sel ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join(''); }
+  function cbGrup(id, opsi){
+    return '<div class="mon-cb" id="' + id + '">' + opsi.map(function(n){ return '<label><input type="checkbox" value="' + esc(n) + '"> ' + esc(n) + '</label>'; }).join('') + '</div>';
+  }
+  function cbGet(id){ return [].map.call($(id).querySelectorAll('input:checked'), function(i){ return i.value; }); }
+  function cbSet(id, arr){ [].forEach.call($(id).querySelectorAll('input'), function(i){ i.checked = arr.indexOf(i.value) >= 0; }); }
+
+  function gambar(){
+    var bisa = daftarProgram();
+    [].forEach.call($('monTabs').querySelectorAll('button'), function(b){ b.classList.toggle('on', b.getAttribute('data-sub') === M.sub); });
+    if(!bisa.length){ $('monIsi').innerHTML = '<div class="mon-card"><div class="mon-empty">Anda tidak punya program yang bisa diubah.</div></div>'; return; }
+    if(bisa.indexOf(M.prog) < 0) M.prog = bisa[0];
+    if(M.sub === 'budget') formBudget(bisa); else formItt(bisa);
+  }
+
+  function formItt(bisa){
+    var staf = ((M.daftar.pilihan || {}).staf) || [], th = new Date().getFullYear();
+    $('monIsi').innerHTML =
+      '<div class="mon-card"><div class="mon-g"><div class="mon-f"><label>Program</label><select id="fProg">' + opsiProg(bisa, M.prog) + '</select></div></div>' +
+      '<h3 class="mon-h">1. Pengaturan program</h3><p class="mon-s">Lengkapi semuanya lalu simpan. Staf yang dipilih akan melihat ITT dan budget program ini. Bagian 2 terbuka setelah ini tersimpan.</p>' +
+      '<div class="mon-g"><div class="mon-f"><label>Tahun mulai</label><select id="fThm"></select></div><div class="mon-f"><label>Bulan mulai</label><select id="fBlm"></select></div>' +
+      '<div class="mon-f"><label>Tahun berakhir</label><select id="fTha"></select></div><div class="mon-f"><label>Bulan berakhir</label><select id="fBla"></select></div></div>' +
+      '<div class="mon-g"><div class="mon-f"><label>Koordinator</label>' + cbGrup('fKoor', staf) + '</div><div class="mon-f"><label>Finance</label>' + cbGrup('fFin', staf) + '</div><div class="mon-f"><label>Staf</label>' + cbGrup('fStaf', staf) + '</div></div>' +
+      '<button type="button" class="mon-btn p" id="fSimpanProg">Simpan pengaturan program</button></div>' +
+      '<div class="mon-card" id="fKartu"><h3 class="mon-h" id="fJudul">2. Indikator</h3><p class="mon-s">Satu baris = satu indikator untuk satu tahun. Kosongkan kode dan nama IO bila program tidak memakai IO.</p>' +
+      '<div id="fInfo"></div><div id="fIsi">' +
+      '<div class="mon-g">' +
+      '<div class="mon-p2"><div class="mon-f"><label>Kode outcome</label><input type="text" id="fKoc" maxlength="40"></div><div class="mon-f"><label>Outcome</label><input type="text" id="fOc" maxlength="600"></div></div>' +
+      '<div class="mon-p2"><div class="mon-f"><label>Kode IO</label><input type="text" id="fKio" maxlength="40"></div><div class="mon-f"><label>IO (opsional)</label><input type="text" id="fIo" maxlength="600"></div></div>' +
+      '<div class="mon-p2"><div class="mon-f"><label>Kode output</label><input type="text" id="fKop" maxlength="40"></div><div class="mon-f"><label>Output</label><input type="text" id="fOp" maxlength="600"></div></div>' +
+      '<div class="mon-p2"><div class="mon-f"><label>Kode indikator</label><input type="text" id="fKind" maxlength="40"></div><div class="mon-f"><label>Indikator</label><input type="text" id="fInd" maxlength="600"></div></div>' +
+      '<div class="mon-f"><label>Jenis hitungan</label><select id="fJenis">' + JENIS.map(function(j){ return '<option value="' + j[0] + '">' + j[1] + '</option>'; }).join('') + '</select></div>' +
+      '<div class="mon-f"><label>Tahun</label><select id="fTahun"><option>' + th + '</option></select></div>' +
+      '<div class="mon-f"><label>Target</label><input type="text" inputmode="decimal" id="fTarget"></div></div>' +
+      '<button type="button" class="mon-btn p" id="fSimpan">Simpan indikator</button> <button type="button" class="mon-btn" id="fBatal" style="display:none">Batal ubah</button>' +
+      '<div class="mon-sub">Indikator terdaftar</div><div id="fDaftar"></div></div></div>';
+    $('fProg').addEventListener('change', function(){ M.prog = $('fProg').value; M.ubahI = null; isiPengaturan(); daftarIndikator(); });
+    isiPengaturan(); daftarIndikator();
+  }
+  function isiPengaturan(){
+    var p = progByName($('fProg').value), th = new Date().getFullYear();
+    var a = Math.min(th - 2, p && p.tahunMulai ? p.tahunMulai : th), b = Math.max(th + 8, p && p.tahunAkhir ? p.tahunAkhir : th);
+    $('fThm').innerHTML = opsiTahun(a, b, p && p.tahunMulai ? p.tahunMulai : th);
+    $('fTha').innerHTML = opsiTahun(a, b, p && p.tahunAkhir ? p.tahunAkhir : th);
+    $('fBlm').innerHTML = opsiBulan(p ? p.bulanMulai : 1);
+    $('fBla').innerHTML = opsiBulan(p && p.bulanAkhir ? p.bulanAkhir : 12);
+    cbSet('fKoor', p ? p.koordinator : []); cbSet('fFin', p ? p.finance : []); cbSet('fStaf', p ? p.staf : []);
+  }
+  function kunci(p){
+    var ok = lengkap(p), k = $('fIsi');
+    k.classList.toggle('mon-lock', !ok);
+    [].forEach.call(k.querySelectorAll('input,select,button'), function(el){ el.disabled = !ok; });
+    $('fInfo').innerHTML = ok ? '' : '<div class="mon-info">Lengkapi dan simpan 1. Pengaturan program (tahun dan bulan mulai, tahun dan bulan berakhir, koordinator, finance, dan staf) agar bagian ini terbuka.</div>';
+    if(ok) $('fTahun').innerHTML = opsiTahun(p.tahunMulai, p.tahunAkhir, p.tahunMulai);
+  }
+  function daftarIndikator(){
+    var p = progByName($('fProg').value), el = $('fDaftar');
+    kunci(p);
+    if(!p || !p.rows.length){ el.innerHTML = '<div class="mon-empty">Belum ada indikator untuk program ini.</div>'; return; }
+    el.innerHTML = '<div class="mon-tw"><table class="mon-t"><thead><tr><th>Outcome</th><th>IO</th><th>Output</th><th>Indikator</th><th>Tahun</th><th class="n">Target</th><th>Aksi</th></tr></thead><tbody>' +
+      p.rows.map(function(r){
+        return '<tr><td>' + esc(r.kodeOC) + '</td><td>' + esc(r.kodeIO || '—') + '</td><td>' + esc(r.kodeOP) + '</td><td>' + esc(r.kodeInd + ' ' + r.indikator) + '</td><td>' + esc(r.tahun) + '</td><td class="n">' + fmt(r.target) +
+          '</td><td><button type="button" data-i-ubah="' + esc(r.id) + '">Ubah</button><button type="button" class="h" data-i-hapus="' + esc(r.id) + '">Hapus</button></td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  function ubahItt(id){
+    var p = progByName($('fProg').value), r = p && p.rows.filter(function(x){ return x.id === id; })[0];
+    if(!r) return; M.ubahI = r;
+    $('fKoc').value = r.kodeOC; $('fOc').value = r.outcome; $('fKio').value = r.kodeIO; $('fIo').value = r.io; $('fKop').value = r.kodeOP; $('fOp').value = r.output;
+    $('fKind').value = r.kodeInd; $('fInd').value = r.indikator; $('fJenis').value = r.jenis; $('fTahun').value = r.tahun; $('fTarget').value = r.target == null ? '' : r.target;
+    $('fJudul').textContent = '2. Indikator (mengubah ' + r.kodeInd + ')'; $('fBatal').style.display = ''; $('fJudul').scrollIntoView({ block: 'start' });
+  }
+
+  function formBudget(bisa){
+    $('monIsi').innerHTML =
+      '<div class="mon-card"><h3 class="mon-h" id="bJudul">Tambah budget</h3><p class="mon-s">Budget terhubung ke output yang sudah didaftarkan di sub-tab ITT.</p><div class="mon-g">' +
+      '<div class="mon-f"><label>Program</label><select id="bProg">' + opsiProg(bisa, M.prog) + '</select></div><div class="mon-f"><label>Output</label><select id="bOp"></select></div>' +
+      '<div class="mon-p2"><div class="mon-f"><label>Kode aktivitas</label><input type="text" id="bKakt" maxlength="40"></div><div class="mon-f"><label>Aktivitas</label><input type="text" id="bAkt" maxlength="600"></div></div>' +
+      '<div class="mon-p2"><div class="mon-f"><label>Kode budgetline</label><input type="text" id="bKbl" maxlength="60"></div><div class="mon-f"><label>Item budget</label><input type="text" id="bItem" maxlength="600"></div></div>' +
+      '<div class="mon-f"><label>Budget (Rp)</label><input type="text" inputmode="numeric" id="bRp"></div></div>' +
+      '<button type="button" class="mon-btn p" id="bSimpan">Simpan budget</button> <button type="button" class="mon-btn" id="bBatal" style="display:none">Batal ubah</button>' +
+      '<div class="mon-sub">Budget terdaftar</div><div id="bDaftar"></div></div>';
+    $('bProg').addEventListener('change', function(){ M.prog = $('bProg').value; M.ubahB = null; isiOutput(); daftarBudget(); });
+    isiOutput(); daftarBudget();
+  }
+  function isiOutput(pilih){
+    var p = progByName($('bProg').value), sudah = {}, o = '';
+    (p ? p.rows : []).forEach(function(r){ var k = r.kodeOP.toLowerCase(); if(sudah[k]) return; sudah[k] = 1; o += '<option value="' + esc(r.kodeOP) + '">' + esc(r.kodeOP + ' — ' + r.output) + '</option>'; });
+    $('bOp').innerHTML = o || '<option value="">(daftarkan output di sub-tab ITT)</option>';
+    if(pilih) $('bOp').value = pilih;
+  }
+  function daftarBudget(){
+    var p = progByName($('bProg').value), el = $('bDaftar');
+    if(!p || !p.bud.length){ el.innerHTML = '<div class="mon-empty">Belum ada budget untuk program ini.</div>'; return; }
+    el.innerHTML = '<div class="mon-tw"><table class="mon-t"><thead><tr><th>Output</th><th>Aktivitas</th><th>Budgetline</th><th>Item</th><th class="n">Budget</th><th>Aksi</th></tr></thead><tbody>' +
+      p.bud.map(function(b){
+        return '<tr><td>' + esc(b.kodeOP) + '</td><td>' + esc(b.kodeAkt + ' ' + b.aktivitas) + '</td><td>' + esc(b.kodeBL) + '</td><td>' + esc(b.item) + '</td><td class="n">' + rp(b.budget) +
+          '</td><td><button type="button" data-b-ubah="' + esc(b.id) + '">Ubah</button><button type="button" class="h" data-b-hapus="' + esc(b.id) + '">Hapus</button></td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  function ubahBud(id){
+    var p = progByName($('bProg').value), b = p && p.bud.filter(function(x){ return x.id === id; })[0];
+    if(!b) return; M.ubahB = b; isiOutput(b.kodeOP);
+    $('bKakt').value = b.kodeAkt; $('bAkt').value = b.aktivitas; $('bKbl').value = b.kodeBL; $('bItem').value = b.item; $('bRp').value = b.budget;
+    $('bJudul').textContent = 'Ubah budget'; $('bBatal').style.display = ''; $('bJudul').scrollIntoView({ block: 'start' });
+  }
+
+  /* ── simpan: hasil dipasang langsung ke data di layar setelah server menjawab ── */
+  function terapkan(body, res){
+    M.seq++;
+    var p = progByName(body.program), raw2, it;
+    if(body.action === 'dbIttProgramSimpan'){
+      if(!p){
+        p = { program: body.program, edit: true, rows: [], bud: [] }; M.data.push(p);
+        M.daftar.program.push({ program: body.program, bulanMulai: int(body.bulanMulai), edit: true });
+        M.daftar.programBaru = (M.daftar.programBaru || []).filter(function(n){ return n !== body.program; });
+      }
+      p.bulanMulai = int(body.bulanMulai); p.tahunMulai = int(body.tahunMulai); p.bulanAkhir = int(body.bulanAkhir); p.tahunAkhir = int(body.tahunAkhir);
+      p.koordinator = body.koordinator || []; p.finance = body.finance || []; p.staf = body.staf || [];
+    } else if(!p){ return; }
+    else if(body.action === 'dbIttSimpan'){
+      it = body.item;
+      raw2 = { ID: res.id, Kode_OC: String(it.kodeOC).trim(), Outcome: String(it.outcome).trim(), Kode_IO: String(it.kodeIO || '').trim(), IO: String(it.io || '').trim(), Kode_OP: String(it.kodeOP).trim(), Output: String(it.output).trim(),
+               Kode_Indikator: String(it.kodeInd).trim(), Indikator: String(it.indikator).trim(), Jenis_Hitungan: String(it.jenis).toLowerCase(), Target: angka(it.target), Tahun: int(it.tahun) };
+      p.rows = p.rows.filter(function(r){ return r.id !== String(res.id); }); p.rows.push(bentukItt(raw2)); urutkan(p);
+    } else if(body.action === 'dbIttHapus'){ p.rows = p.rows.filter(function(r){ return r.id !== String(body.id); }); }
+    else if(body.action === 'dbBudgetSimpan'){
+      var b = body.budget;
+      raw2 = { ID: res.id, Kode_OP: String(b.kodeOP).trim(), Kode_Aktivitas: String(b.kodeAkt).trim(), Aktivitas: String(b.aktivitas).trim(), Kode_Budgetline: String(b.kodeBL).trim(), Item_Budget: String(b.item).trim(), Budget_Rp: angka(b.budget) };
+      p.bud = p.bud.filter(function(x){ return x.id !== String(res.id); }); p.bud.push(bentukBud(raw2)); urutkan(p);
+    } else if(body.action === 'dbBudgetHapus'){ p.bud = p.bud.filter(function(x){ return x.id !== String(body.id); }); }
+    M.at = Date.now(); simpanCache();
+  }
+  function kirim(body, ok, tangani){
+    if(M.sibuk) return;
+    M.sibuk = true; pesan('Menyimpan…', 'ok');
+    panggil(body).then(function(res){
+      M.sibuk = false;
+      if(res && res.ok){
+        M.ubahI = null; M.ubahB = null;
+        if(body.sinkron === true){ pesan(ok, 'ok'); return muat(); }
+        terapkan(body, res); gambar(); pesan(ok, 'ok'); return;
+      }
+      if(tangani && res && tangani(res)) return;
+      pesan((res && res.error) || 'Gagal menyimpan.', 'err');
+    }).catch(function(e){ M.sibuk = false; gagal(e); });
+  }
+  function simpanProgram(){
+    kirim({ action: 'dbIttProgramSimpan', program: $('fProg').value, tahunMulai: $('fThm').value, bulanMulai: $('fBlm').value, tahunAkhir: $('fTha').value, bulanAkhir: $('fBla').value,
+            koordinator: cbGet('fKoor'), finance: cbGet('fFin'), staf: cbGet('fStaf') }, 'Pengaturan program disimpan.');
+  }
+  function simpanIndikator(sinkron){
+    var item = { id: M.ubahI ? M.ubahI.id : '', kodeOC: $('fKoc').value, outcome: $('fOc').value, kodeIO: $('fKio').value, io: $('fIo').value, kodeOP: $('fKop').value, output: $('fOp').value,
+                 kodeInd: $('fKind').value, indikator: $('fInd').value, jenis: $('fJenis').value, tahun: $('fTahun').value, target: $('fTarget').value };
+    var body = { action: 'dbIttSimpan', program: $('fProg').value, item: item };
+    if(sinkron === true) body.sinkron = true;
+    kirim(body, 'Indikator disimpan.', function(res){
+      if(res.perluSinkron && window.confirm(res.error + '\n\nSamakan nama di semua baris dengan kode ini?')){ simpanIndikator(true); return true; }
+      return false;
+    });
+  }
+  function simpanBudget(){
+    var b = { id: M.ubahB ? M.ubahB.id : '', kodeOP: $('bOp').value, kodeAkt: $('bKakt').value, aktivitas: $('bAkt').value, kodeBL: $('bKbl').value, item: $('bItem').value, budget: $('bRp').value };
+    kirim({ action: 'dbBudgetSimpan', program: $('bProg').value, budget: b }, 'Budget disimpan.');
+  }
+
+  /* ── pasang ── */
+  function init(){
+    $('monForm').addEventListener('submit', login);
+    $('monKeluar').addEventListener('click', function(){ keluar(''); });
+    $('monKembali').addEventListener('click', function(){ tutupLayar(); });
+    $('monTabs').addEventListener('click', function(e){ var b = e.target.closest('button[data-sub]'); if(!b) return; M.sub = b.getAttribute('data-sub'); M.ubahI = null; M.ubahB = null; pesan(''); gambar(); });
+    $('monIsi').addEventListener('click', function(e){
+      var t = e.target.closest('button'); if(!t) return;
+      if(t.id === 'fSimpanProg') simpanProgram();
+      else if(t.id === 'fSimpan') simpanIndikator(false);
+      else if(t.id === 'fBatal'){ M.ubahI = null; gambar(); }
+      else if(t.id === 'bSimpan') simpanBudget();
+      else if(t.id === 'bBatal'){ M.ubahB = null; gambar(); }
+      else if(t.hasAttribute('data-i-ubah')) ubahItt(t.getAttribute('data-i-ubah'));
+      else if(t.hasAttribute('data-i-hapus')){ if(window.confirm('Hapus indikator ini? Capaian dan komentarnya ikut terhapus.')) kirim({ action: 'dbIttHapus', program: $('fProg').value, id: t.getAttribute('data-i-hapus') }, 'Indikator dihapus.'); }
+      else if(t.hasAttribute('data-b-ubah')) ubahBud(t.getAttribute('data-b-ubah'));
+      else if(t.hasAttribute('data-b-hapus')){ if(window.confirm('Hapus baris budget ini?')) kirim({ action: 'dbBudgetHapus', program: $('bProg').value, id: t.getAttribute('data-b-hapus') }, 'Budget dihapus.'); }
+    });
+    var tb = $('monLinkMasuk');
+    if(tb) tb.addEventListener('click', function(){ bukaLayar(); if(M.ses) masukApp(); else tampilLogin(''); });
+    try{
+      var s = JSON.parse(sessionStorage.getItem(SES_KEY) || 'null');
+      if(s && s.token && s.user){ M.ses = s; bukaLayar(); masukApp(); }
+    }catch(e){}
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+
 </body>
 </html>
