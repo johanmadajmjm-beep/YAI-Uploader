@@ -617,12 +617,14 @@ body{background:radial-gradient(900px 560px at 0% 0%,rgba(36,108,132,.34),transp
     <div class="lg-hero-in">
       <span class="lg-badge">Yayasan Ayo Indonesia</span>
       <h1 class="lg-h1">Uploader <em>PJUM &amp; Benef</em></h1>
-      <p class="lg-lead">Satu pintu bagi staf untuk mengirim Laporan Uang Muka (PJUM) dan daftar penerima manfaat (Benef) ke server Yayasan Ayo Indonesia dengan mudah dan tercatat rapi.</p>
+      <p class="lg-lead">Satu pintu bagi staf untuk mengirim Laporan Uang Muka (PJUM) dan daftar penerima manfaat (Benef) ke Yayasan Ayo Indonesia dengan mudah dan tercatat rapi. Koordinator, finance, dan admin juga bisa mengisi indikator dan budget program lewat Login Form Input.</p>
       <div class="lg-tiles">
         <div class="lg-tile"><span class="lg-ti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span><div><b>Unggah PJUM</b><small>Laporan uang muka kegiatan</small></div></div>
         <div class="lg-tile"><span class="lg-ti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><div><b>Unggah Benef</b><small>Daftar penerima manfaat</small></div></div>
         <div class="lg-tile"><span class="lg-ti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span><div><b>Unduh berkas</b><small>Ambil kembali berkas yang sudah terkirim</small></div></div>
         <div class="lg-tile"><span class="lg-ti"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span><div><b>Riwayat unggahan</b><small>Lihat apa saja yang sudah kamu kirim</small></div></div>
+        <div class="lg-tile"><span class="lg-ti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span><div><b>Isi indikator program</b><small>Outcome, IO, dan output beserta targetnya</small></div></div>
+        <div class="lg-tile"><span class="lg-ti"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><div><b>Isi budget program</b><small>Rincian anggaran tiap kegiatan</small></div></div>
       </div>
       <div class="lg-rules">
         <h3>Aturan unggah</h3>
@@ -631,6 +633,15 @@ body{background:radial-gradient(900px 560px at 0% 0%,rgba(36,108,132,.34),transp
           <li><span>Tombol kirim PJUM dan Benef terpisah, boleh dikirim sendiri-sendiri. Kegiatan tanpa budget atau tanpa benef tetap bisa dikirim.<b class="lg-new">Diperbarui 13 Des 2026</b></span></li>
           <li><span>Masuk dengan nama dan sandi pribadi. Saat pertama kali masuk, buat sandi sendiri.</span></li>
           <li><span>Jaga sandi kamu. Salah sandi 5 kali, akun terkunci 15 menit, dan kamu akan diminta masuk lagi setelah 6 jam.</span></li>
+        </ol>
+      </div>
+      <div class="lg-rules">
+        <h3>Aturan form input</h3>
+        <ol>
+          <li><span>Tekan Login Form Input, lalu masuk dengan nama dan sandi akun dashboard (db.ayo-indonesia.id).<b class="lg-new">Baru 29 Des 2026</b></span></li>
+          <li><span>Khusus koordinator, finance, dan admin. Koordinator hanya bisa mengisi program miliknya.</span></li>
+          <li><span>Lengkapi pengaturan program lebih dulu, lalu isi indikator dan budget. Tekan Simpan semua supaya isian tersimpan.</span></li>
+          <li><span>Capaian dan komentar diisi di dashboard. Pengeluaran dan saldo budget terhitung sendiri dari laporan PJUM.</span></li>
         </ol>
       </div>
     </div>
@@ -3196,7 +3207,6 @@ initLogin();
     <div class="mon-tr">
       <span class="mon-chip" id="monUser" style="display:none"></span>
       <button type="button" class="mon-btn g" id="monKeluar" style="display:none">Keluar</button>
-      <button type="button" class="mon-btn g" id="monKembali">Halaman masuk uploader</button>
     </div>
   </div>
   <div class="mon-wrap">
@@ -3270,7 +3280,13 @@ initLogin();
     $('monKeluar').style.display = '';
     if(!M.data) bacaCache();
     if(M.data){ gambar(); if(Date.now() - M.at > SEGAR) muat(true); }
-    else { $('monIsi').innerHTML = '<div class="mon-empty">Memuat data…</div>'; muat(); }
+    else {
+      $('monIsi').innerHTML = '<div class="mon-empty">Memuat data…</div>';
+      /* animasi muat data yang sama dengan halaman unggah */
+      var ada = typeof wlMulai === 'function';
+      if(ada) wlMulai(M.ses.user.display || M.ses.user.username);
+      muat().then(function(){ if(ada) wlSelesai(); }, function(){ if(ada) wlSelesai(); });
+    }
   }
   function prosesMasuk(u, p, pesanFn, sibukFn){
     pesanFn('');
@@ -3337,7 +3353,8 @@ initLogin();
   function adaDraft(){ return Object.keys(M.draft).some(function(k){ return M.draft[k] && M.draft[k].kotor; }); }
   function muat(sunyi){
     var seq = M.seq;
-    return Promise.all([panggil({ action: 'dbIttDaftar' }), panggil({ action: 'dbIttBaca' })]).then(function(r){
+    var satu = function(x){ if(typeof wlSatu === 'function') wlSatu(); return x; };
+    return Promise.all([panggil({ action: 'dbIttDaftar' }).then(satu), panggil({ action: 'dbIttBaca' }).then(satu)]).then(function(r){
       if(!r[0] || !r[0].ok || !r[1] || !r[1].ok){ if(!sunyi || !M.data) pesan((r[0] && r[0].error) || (r[1] && r[1].error) || 'Gagal memuat data.', 'err'); return; }
       if(seq !== M.seq) return;
       M.daftar = r[0]; M.data = r[1].program.map(olah); M.at = Date.now(); simpanCache();
@@ -3696,8 +3713,10 @@ initLogin();
   /* ── pasang ── */
   function init(){
     $('monForm').addEventListener('submit', login);
-    $('monKeluar').addEventListener('click', function(){ keluar(''); });
-    $('monKembali').addEventListener('click', function(){ tutupLayar(); });
+    $('monKeluar').addEventListener('click', function(){
+      var t = adaDraft() ? 'Ada perubahan yang belum disimpan dan akan hilang. Keluar dari Form Input?' : 'Keluar dari Form Input?';
+      if(window.confirm(t)) keluar('');
+    });
     $('monTabs').addEventListener('click', function(e){ var b = e.target.closest('button[data-sub]'); if(!b) return; M.sub = b.getAttribute('data-sub'); M.ubahI = null; M.ubahB = null; pesan(''); gambar(); });
     $('monIsi').addEventListener('click', function(e){
       var t = e.target.closest('button'); if(!t) return;
