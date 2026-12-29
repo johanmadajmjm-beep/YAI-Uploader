@@ -3154,6 +3154,7 @@ initLogin();
 .mon-ir2{margin-top:6px;}
 .mon-ir input,.mon-ir select{padding:7px 9px;border:1px solid var(--line-2);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:13px;}
 .mon-yc{display:inline-flex;gap:4px;align-items:center;}
+.mon-bar .mon-btn:hover,.mon-bar .mon-btn:active{background:var(--orange);border-color:var(--orange);color:#fff;}
 @media(max-width:760px){.mon-split{grid-template-columns:1fr;}.mon-nav{max-height:240px;}}
 .mon-sub{font-size:13px;font-weight:800;margin:18px 0 8px;}
 .mon-empty{padding:22px 12px;text-align:center;color:var(--muted);font-size:12.5px;}
@@ -3450,7 +3451,7 @@ initLogin();
     return h;
   }
   function barAksi(){
-    return '<div class="mon-bar"><button type="button" class="mon-btn p" data-act="simpan">Simpan semua</button><button type="button" class="mon-btn" data-act="batal">Batalkan perubahan</button><span class="mon-kotor">Ada perubahan yang belum disimpan.</span></div>';
+    return '<div class="mon-bar"><button type="button" class="mon-btn" data-act="simpan">Simpan semua</button><button type="button" class="mon-btn" data-act="batal">Batalkan perubahan</button><span class="mon-kotor">Ada perubahan yang belum disimpan.</span></div>';
   }
   function tandaKotor(){
     var d = M.draft[$('fProg').value], k = !!(d && d.kotor);
