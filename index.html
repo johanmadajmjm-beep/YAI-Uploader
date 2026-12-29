@@ -671,6 +671,14 @@ body{background:radial-gradient(900px 560px at 0% 0%,rgba(36,108,132,.34),transp
       <button type="button" class="btn-login" id="lgPilForm" style="margin-top:12px"><svg class="ic" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg><span>Login Form Input</span></button>
     </div>
 
+    <form id="lgFormBox" autocomplete="on" novalidate>
+      <div class="login-sub" id="lgFSub">Masukkan nama dan sandi akun dashboard kamu</div>
+      <div class="login-field"><label>Nama Staf</label><input type="text" id="lgFU" name="username" placeholder="Ketik nama" autocomplete="username"></div>
+      <div class="login-field"><label>Sandi</label><div class="pw-wrap"><input type="password" id="lgFP" name="password" placeholder="Masukkan sandi" autocomplete="current-password"><button type="button" class="pw-eye" data-for="lgFP" aria-label="Tampilkan sandi" title="Tampilkan sandi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+      <div class="login-error" id="lgFErr"></div>
+      <button type="submit" class="btn-login" id="lgFBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg><span id="lgFBtnLbl">Masuk</span></button>
+    </form>
+
     <form id="loginForm" autocomplete="on" novalidate>
     <input type="text" id="inputUser" name="username" class="sr-only-user" autocomplete="username" tabindex="-1" aria-hidden="true">
     <!-- Selalu tampil: pilih nama -->
@@ -3163,6 +3171,9 @@ initLogin();
 #lgPilih{display:none;}
 .login-card.lg-pilih #lgPilih{display:block;}
 .login-card.lg-pilih #loginForm,.login-card.lg-pilih #btnLupaSandi,.login-card.lg-pilih #btnKembaliLogin,.login-card.lg-pilih #loginSub,#monLinkMasuk{display:none!important;}
+.login-card.lg-form #loginForm,.login-card.lg-form #btnLupaSandi,.login-card.lg-form #btnKembaliLogin,.login-card.lg-form #loginSub,.login-card.lg-form #lgPilih{display:none!important;}
+#lgFormBox{display:none;}
+.login-card.lg-form #lgFormBox{display:contents;}
 #lgKembaliPilih{display:none;width:100%;margin-top:12px;background:none;border:none;color:var(--muted);font-size:12.5px;font-family:var(--font);cursor:pointer;text-decoration:underline;}
 .login-card:not(.lg-pilih) #lgKembaliPilih{display:block;}
 .mon-bar .mon-btn:hover,.mon-bar .mon-btn:active{background:var(--orange);border-color:var(--orange);color:#fff;}
@@ -3247,8 +3258,11 @@ initLogin();
   function keluar(msg){
     M.ses = null; M.daftar = null; M.data = null; M.at = 0; M.seq++; M.draft = {};
     try{ sessionStorage.removeItem(SES_KEY); sessionStorage.removeItem(CACHE_KEY); }catch(e){}
-    $('monP').value = '';
-    tampilLogin(msg || '');
+    $('monP').value = ''; $('lgFP').value = '';
+    tutupLayar(); tampilLogin(msg || '');
+    var kt = document.querySelector('.login-card');
+    if(kt){ kt.classList.toggle('lg-pilih', !msg); kt.classList.toggle('lg-form', !!msg); }
+    var er = $('lgFErr'); er.textContent = msg || ''; er.classList.toggle('show', !!msg);
   }
   function masukApp(){
     $('monLogin').style.display = 'none'; $('monApp').style.display = '';
@@ -3258,29 +3272,35 @@ initLogin();
     if(M.data){ gambar(); if(Date.now() - M.at > SEGAR) muat(true); }
     else { $('monIsi').innerHTML = '<div class="mon-empty">Memuat data…</div>'; muat(); }
   }
-  function login(e){
-    e.preventDefault();
-    var u = $('monU').value.trim(), p = $('monP').value, btn = $('monMasuk');
-    var em = $('monLoginMsg'); em.className = 'mon-msg'; em.textContent = '';
-    if(!u || !p){ em.className = 'mon-msg err'; em.textContent = 'Username dan sandi wajib diisi.'; return; }
-    btn.disabled = true; btn.textContent = 'Memeriksa…';
+  function prosesMasuk(u, p, pesanFn, sibukFn){
+    pesanFn('');
+    if(!u || !p){ pesanFn('Nama dan sandi wajib diisi.'); return; }
+    sibukFn(true);
     raw(window.GAS_URL || GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'dbLogin', username: u, sandi: p }), redirect: 'follow' })
       .then(function(r){ return r.json(); })
       .then(function(res){
-        btn.disabled = false; btn.textContent = 'Masuk';
-        if(!res || !res.ok){ em.className = 'mon-msg err'; em.textContent = (res && res.error) || 'Username atau sandi salah.'; return; }
+        sibukFn(false);
+        if(!res || !res.ok){ pesanFn((res && res.error) || 'Nama atau sandi salah.'); return; }
         var us = res.user || {};
         if(us.isStaf){
           /* sesi dashboard yang baru dibuat tidak dipakai: cabut dengan membiarkannya kedaluwarsa */
-          em.className = 'mon-msg err'; em.textContent = 'Halaman ini hanya untuk koordinator, finance, dan admin.'; return;
+          pesanFn('Halaman ini hanya untuk koordinator, finance, dan admin.'); return;
         }
-        $('monP').value = '';
+        $('monP').value = ''; $('lgFP').value = '';
         M.ses = { token: res.token, user: us };
         try{ sessionStorage.setItem(SES_KEY, JSON.stringify(M.ses)); }catch(e2){}
-        masukApp();
+        bukaLayar(); masukApp();
       })
-      .catch(function(){ btn.disabled = false; btn.textContent = 'Masuk'; em.className = 'mon-msg err'; em.textContent = 'Gagal menghubungi server. Coba lagi.'; });
+      .catch(function(){ sibukFn(false); pesanFn('Gagal menghubungi server. Coba lagi.'); });
   }
+  function login(e){
+    e.preventDefault();
+    var em = $('monLoginMsg'), btn = $('monMasuk');
+    prosesMasuk($('monU').value.trim(), $('monP').value,
+      function(m){ em.className = 'mon-msg' + (m ? ' err' : ''); em.textContent = m; },
+      function(s){ btn.disabled = s; btn.textContent = s ? 'Memeriksa…' : 'Masuk'; });
+  }
+
 
   /* ── data ── */
   function objek(t){ var k = (t && t.kolom) || [], out = []; ((t && t.baris) || []).forEach(function(r){ var o = {}; k.forEach(function(n, i){ o[n] = r[i]; }); out.push(o); }); return out; }
@@ -3692,14 +3712,21 @@ initLogin();
     $('monIsi').addEventListener('input', ketik);
     $('monIsi').addEventListener('change', ketik);
     var kartu = document.querySelector('.login-card');
-    function modeLogin(pilih){ if(kartu) kartu.classList.toggle('lg-pilih', pilih); }
-    $('lgPilUpload').addEventListener('click', function(){ modeLogin(false); });
-    $('lgPilForm').addEventListener('click', function(){ $('monLinkMasuk').click(); });
-    $('lgKembaliPilih').addEventListener('click', function(){ modeLogin(true); });
+    function modeLogin(m){ if(kartu){ kartu.classList.toggle('lg-pilih', m === 'pilih'); kartu.classList.toggle('lg-form', m === 'form'); } }
+    $('lgPilUpload').addEventListener('click', function(){ modeLogin('upload'); });
+    $('lgPilForm').addEventListener('click', function(){ modeLogin('form'); $('lgFU').focus(); });
+    $('lgKembaliPilih').addEventListener('click', function(){ modeLogin('pilih'); });
+    $('lgFormBox').addEventListener('submit', function(e){
+      e.preventDefault();
+      var er = $('lgFErr'), bt = $('lgFBtn');
+      prosesMasuk($('lgFU').value.trim(), $('lgFP').value,
+        function(m){ er.textContent = m; er.classList.toggle('show', !!m); },
+        function(s){ bt.disabled = s; $('lgFBtnLbl').textContent = s ? 'Memeriksa…' : 'Masuk'; });
+    });
     var lsr = $('loginScreen');
     if(lsr && window.MutationObserver){
       var tampilSblm = lsr.classList.contains('show');
-      new MutationObserver(function(){ var s = lsr.classList.contains('show'); if(s && !tampilSblm) modeLogin(true); tampilSblm = s; }).observe(lsr, { attributes: true, attributeFilter: ['class'] });
+      new MutationObserver(function(){ var s = lsr.classList.contains('show'); if(s && !tampilSblm) modeLogin('pilih'); tampilSblm = s; }).observe(lsr, { attributes: true, attributeFilter: ['class'] });
     }
     var tb = $('monLinkMasuk');
     if(tb) tb.addEventListener('click', function(){ bukaLayar(); if(M.ses) masukApp(); else tampilLogin(''); });
